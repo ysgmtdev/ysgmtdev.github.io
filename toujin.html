@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14110e">
+<title>灯陣</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #14110e;
+    --ink: #f4ecdf;
+    --muted: #b7a894;
+    --line: #6a5438;
+    --gold: #e7b04a;
+    --gold-2: #a87420;
+    --panel: #241c16;
+    --panel-2: #31261c;
+    --danger: #ff5d4a;
+    --ok: #7dcea0;
+    --info: #8eb6ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Meiryo", "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    background:
+      radial-gradient(900px 420px at 50% -10%, rgba(231,176,74,.16), transparent 55%),
+      radial-gradient(700px 380px at 100% 100%, rgba(70,90,140,.18), transparent 50%),
+      var(--bg);
+  }
+  button, a { font-family: inherit; }
+  #app {
+    height: 100dvh;
+    padding:
+      calc(8px + env(safe-area-inset-top))
+      calc(8px + env(safe-area-inset-right))
+      calc(8px + env(safe-area-inset-bottom))
+      calc(8px + env(safe-area-inset-left));
+    overflow: hidden;
+  }
+  button {
+    min-height: 48px;
+    border-radius: 14px;
+    border: 1px solid #5c4a32;
+    background: var(--panel-2);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 8px 12px;
+    touch-action: manipulation;
+  }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .38; }
+  button.primary {
+    background: linear-gradient(180deg, #f0c56a, #c48422);
+    color: #1c1408;
+    border-color: #ffe1a3;
+  }
+  button.ghost { background: transparent; }
+  button:focus-visible, .cell:focus-visible, .unit:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .scene {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .grow {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+  }
+  h1 {
+    margin: 0;
+    font-size: 40px;
+    letter-spacing: .12em;
+    line-height: 1.1;
+  }
+  h2 { margin: 0; font-size: 22px; letter-spacing: .06em; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-weight: 600; font-size: 14px; line-height: 1.5; }
+  .lead { font-size: 16px; line-height: 1.55; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .topbar, .preview, .info {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+  }
+  .topbar b { font-size: 16px; letter-spacing: .04em; }
+  .pill {
+    background: #1a150f;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 8px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+  .card, .choice, .reward, .shop-item, .spirit {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--panel);
+    border: 1px solid #4e4030;
+    border-radius: 16px;
+    padding: 12px 14px;
+    color: inherit;
+  }
+  .card.on, .choice.on, .reward.on, .spirit.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+  .card b, .choice b, .reward b, .spirit b, .shop-item b { display: block; font-size: 17px; }
+  .card small, .choice small, .reward small, .spirit small, .shop-item small {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dots { display: flex; gap: 6px; }
+  .dots i {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #3a3128; display: block;
+  }
+  .dots i.now { background: var(--gold); }
+  .dots i.done { background: var(--ok); }
+  .relics { display: flex; gap: 6px; flex-wrap: wrap; }
+  .relics span, .notice {
+    background: #3a2c18;
+    color: #f0d7a2;
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .notice {
+    display: block;
+    border-radius: 12px;
+    padding: 8px 10px;
+    line-height: 1.4;
+  }
+  .hpchips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .hpchips .chip, .allies .chip {
+    min-height: 48px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: #1b1612;
+    border: 1px solid #4a3d2e;
+    color: inherit;
+    text-align: left;
+  }
+  .chip b { display: block; font-size: 13px; }
+  .chip small { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .chip.on { border-color: var(--gold); }
+  .chip.done { opacity: .55; }
+  .chip.dead { opacity: .4; }
+  .barwrap { height: 4px; background: #3a3028; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  .barwrap i { display: block; height: 100%; background: var(--ok); }
+  .battle {
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    gap: 6px;
+  }
+  body[data-orient="portrait"] .battle {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "top" "preview" "intents" "board" "info" "allies" "actions";
+  }
+  .side { display: contents; }
+  body[data-orient="landscape"] .battle {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "top top"
+      "preview preview"
+      "intents intents"
+      "board side";
+  }
+  body[data-orient="landscape"] .side {
+    display: flex;
+    flex-direction: column;
+    grid-area: side;
+    min-height: 0;
+    min-width: 0;
+    gap: 6px;
+  }
+  body[data-orient="landscape"] .intents {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-height: 48px;
+  }
+  body[data-orient="landscape"] .intents button { flex: 1 0 150px; min-height: 48px; }
+  body[data-orient="landscape"] .pick-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+  }
+  .topbar { grid-area: top; }
+  .preview { grid-area: preview; min-height: 28px; }
+  .preview p { font-size: 13px; font-weight: 800; line-height: 1.35; }
+  .preview.safe p { color: var(--ok); }
+  .preview.warn p { color: #ffb020; }
+  .preview.deadly p { color: var(--danger); }
+  .intents {
+    grid-area: intents;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    min-height: 0;
+    overflow: auto;
+    touch-action: pan-y;
+    align-content: start;
+  }
+  .intents button {
+    min-height: 44px;
+    padding: 6px 8px;
+    text-align: left;
+    background: #1b1512;
+    border-radius: 12px;
+  }
+  .intents button b { display: block; font-size: 13px; }
+  .intents button small { display: block; color: #f0c2b4; font-size: 12px; font-weight: 700; }
+  .intents button.on { border-color: #fff; }
+  .board-slot {
+    grid-area: board;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .board {
+    --cell: 64px;
+    position: relative;
+    width: min(100%, 100%);
+    aspect-ratio: 1;
+    max-height: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    background:
+      linear-gradient(180deg, rgba(255,210,140,.05), transparent 30%),
+      #1c1612;
+    border: 2px solid #7a5a30;
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.35), inset 0 0 0 1px #3a2c1c;
+    touch-action: none;
+  }
+  .cell {
+    border: 1px solid rgba(231,176,74,.13);
+    background: transparent;
+    border-radius: 0;
+    min-height: 0;
+    padding: 0;
+    position: relative;
+    color: transparent;
+  }
+  .cell .mark {
+    position: absolute;
+    left: 3px;
+    top: 2px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #f0d7a2;
+    pointer-events: none;
+  }
+  .cell.lantern { background: radial-gradient(circle, rgba(255,196,80,.5), rgba(255,150,40,.08) 70%); animation: glow 2.8s ease-in-out infinite; }
+  .cell.hazard { background: repeating-linear-gradient(45deg, rgba(180,40,40,.38) 0 4px, rgba(40,8,8,.15) 4px 8px); }
+  .cell.hazard .mark { color: #ffb0a8; }
+  .cell.rubble { background: #2a241c; box-shadow: inset 0 0 0 2px #3d3428; }
+  .cell.threat { box-shadow: inset 0 0 0 3px rgba(255,70,60,.95); background-color: rgba(255,50,40,.25); }
+  .cell.dest { box-shadow: inset 0 0 0 3px rgba(125,170,255,.95); background-color: rgba(125,170,255,.2); }
+  .cell.can { box-shadow: inset 0 0 0 3px rgba(90,210,160,.95); background-color: rgba(80,200,150,.22); }
+  .cell.can.dest { box-shadow: inset 0 0 0 3px rgba(90,210,160,.95), inset 0 0 0 7px rgba(125,170,255,.85); }
+  .cell.land { box-shadow: inset 0 0 0 3px rgba(120,170,255,.95); background-color: rgba(120,170,255,.2); }
+  .units {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .unit {
+    position: absolute;
+    width: 20%;
+    height: 20%;
+    left: calc(var(--x) * 20%);
+    top: calc(var(--y) * 20%);
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    min-height: 0;
+    pointer-events: auto;
+    touch-action: manipulation;
+    transition: left .16s ease, top .16s ease;
+  }
+  .token {
+    width: 100%;
+    height: 100%;
+    border-radius: 13px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.75);
+  }
+  .unit.enemy .token { border-radius: 40% 40% 14px 14px; box-shadow: inset 0 0 0 2px rgba(255,180,170,.8); }
+  .unit.sel .token { box-shadow: inset 0 0 0 3px #ffe08a, 0 0 0 2px #1c1408; }
+  .unit.inspect .token { box-shadow: inset 0 0 0 3px #fff; }
+  .unit.core .token { box-shadow: inset 0 0 0 3px #ffe08a, 0 0 12px #e7b04a; }
+  .unit.dead { pointer-events: none; }
+  .unit.dead .token { opacity: .25; transform: scale(.8); }
+  .unit svg { width: 58%; height: 58%; }
+  .token .hp {
+    position: absolute;
+    left: 0; right: 0; bottom: 2px;
+    text-align: center;
+    font-size: calc(var(--cell) * .22);
+    font-weight: 900;
+    color: white;
+    text-shadow: 0 1px 2px #000;
+    line-height: 1;
+  }
+  .token .blk, .token .dmgprev {
+    position: absolute;
+    top: 1px;
+    min-width: 16px;
+    padding: 0 3px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 900;
+    font-style: normal;
+    line-height: 1.3;
+  }
+  .token .blk { right: 1px; background: #1d4e89; color: #d7ecff; }
+  .token .dmgprev { left: 1px; background: #6d1d16; color: #ffe0d8; }
+  .token .bar {
+    position: absolute;
+    left: 4px; right: 4px; bottom: 0;
+    height: 3px;
+    background: #7dcea0;
+    border-radius: 2px;
+  }
+  .info { grid-area: info; }
+  .info p { font-size: 13px; font-weight: 700; line-height: 1.35; color: #f0e2cc; }
+  .allies { grid-area: allies; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .actions { grid-area: actions; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .actions .wide { grid-column: 1 / -1; }
+  button.act {
+    min-height: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.15;
+    padding: 4px 6px;
+  }
+  button.act small { font-size: 11px; font-weight: 800; opacity: .8; }
+  body[data-orient="landscape"] button.act { min-height: 44px; padding: 4px 6px; }
+  body[data-orient="landscape"] h1 { font-size: 32px; }
+  .modal-back {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.64);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal {
+    width: min(100%, 440px);
+    max-height: min(86dvh, 680px);
+    overflow: auto;
+    touch-action: pan-y;
+    background: #2c241b;
+    border: 1px solid #e7b04a;
+    border-radius: 18px;
+    padding: 16px;
+  }
+  .modal h2 { margin-bottom: 8px; }
+  .modal ol { margin: 8px 0 12px; padding-left: 1.2em; }
+  .modal li { margin: 6px 0; line-height: 1.45; font-size: 14px; font-weight: 650; }
+  #toast {
+    position: fixed;
+    left: 50%;
+  top: 46%;
+  transform: translateX(-50%);
+  z-index: 25;
+  pointer-events: none;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: rgba(0,0,0,.4);
+  font-size: 22px;
+    font-weight: 900;
+    letter-spacing: .14em;
+    color: #fff6e4;
+    text-shadow: 0 2px 10px #000;
+    opacity: 0;
+  }
+  #toast.show { animation: pop 1s ease forwards; }
+  .shake { animation: shake .18s linear; }
+  @keyframes pop {
+    0% { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.92); }
+    18% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+  @keyframes glow {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.25); }
+  }
+  @keyframes floatup {
+    0% { opacity: 0; transform: translate(-50%, 6px); }
+    15% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -28px); }
+  }
+  .float {
+    position: absolute;
+    left: 50%;
+    top: 8%;
+    z-index: 5;
+    pointer-events: none;
+    font-weight: 900;
+    font-size: 15px;
+    text-shadow: 0 1px 2px #000;
+    animation: floatup .7s ease-out forwards;
+    white-space: nowrap;
+  }
+  .float.dmg { color: #ffd0c8; }
+  .float.heal { color: #b8f0cf; }
+  .float.block, .float.miss { color: #c5dcff; }
+  .float.gold { color: #ffe09a; }
+  @media (prefers-reduced-motion: reduce) {
+    .unit, .cell.lantern, .float, #toast, .shake { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+(() => {
+"use strict";
+const KEY = "toujin-v1";
+const COLS = 5;
+const ROWS = 5;
+
+const SPIRITS = {
+  bearer: { name:"灯持ち", hp:22, move:2, atk:5, guard:6, near:5, back:0, color:"#e7b04a",
+    blurb:"案内役。攻守のバランスがよい。", skill:{ id:"blade", name:"灯刃", cost:2, text:"隣の敵に8ダメージ。自分に盾2。" } },
+  fox: { name:"守り狐", hp:20, move:2, atk:3, guard:8, near:3, back:0, color:"#e8783a",
+    blurb:"攻撃で少し回復する。防御は隣にも盾。", skill:{ id:"aegis", name:"結界", cost:2, text:"この回合、隣の味方が受ける次の攻撃を代わりに受ける。" } },
+  sparrow: { name:"飛び雀", hp:15, move:3, atk:4, guard:4, near:4, back:3, color:"#2bb39a",
+    blurb:"動きが大きい。味方と挟むと痛い。防御で1回かわす。", skill:{ id:"dive", name:"急襲", cost:2, text:"3マス以内の敵の隣へ飛び、6ダメージ。" } },
+  tanuki: { name:"釜狸", hp:24, move:1, atk:4, guard:7, near:4, back:0, color:"#c9843d",
+    blurb:"遅い。攻撃で押し、壁や味方に当たると追加ダメージ。", skill:{ id:"trap", name:"罠釜", cost:2, text:"隣の空マスに罠。入った敵に6ダメージ。" } },
+  archer: { name:"弓稚", hp:16, move:2, atk:5, guard:4, near:2, back:0, color:"#7ea2e8",
+    blurb:"2〜3マス先を射る。隣は苦手。", skill:{ id:"volley", name:"矢雨", cost:3, text:"縦か横、3マス以内の敵すべてに4ダメージ。" } }
+};
+
+const ENEMIES = {
+  rat: { name:"影鼠", hp:8, atk:4 },
+  umbrella: { name:"大傘", hp:16, atk:7, guard:6 },
+  lamp: { name:"回燈", hp:12, atk:5 },
+  wisp: { name:"餌火", hp:6, atk:0, heal:6 },
+  warden: { name:"夜番", hp:22, atk:6, guard:8 },
+  boss: { name:"月喰い", hp:38, atk:6, pull:4, breath:6, bite:9 }
+};
+
+const ENEMY_COLOR = {
+  rat:"#6e2430", umbrella:"#3d2a55", lamp:"#6a5420", wisp:"#6a3018", warden:"#24344e", boss:"#4a3a16"
+};
+
+const RELICS = {
+  lantern: { name:"古提灯", text:"戦いの開始時、灯+2。" },
+  cord: { name:"守り紐", text:"戦いの開始時、味方全員に盾2。" },
+  edge: { name:"切れ味", text:"味方の攻撃と技のダメージ+1。" },
+  heart: { name:"残心", text:"各戦いにつき1回、致命傷を体力1で耐える。" },
+  siphon: { name:"灯吸い", text:"敵を倒すと灯+1。" },
+  shove: { name:"押しの型", text:"押しつけて止められたときの追加ダメージ+2。" },
+  purse: { name:"宵財布", text:"戦いのたびに金+6。" },
+  stride: { name:"広い足", text:"味方の移動+1。" }
+};
+
+const UNLOCKS = [
+  { id:"tanuki", cost:30, name:"釜狸を仲間に", text:"押して壁にぶつけ、罠釜を置く。" },
+  { id:"archer", cost:30, name:"弓稚を仲間に", text:"離れた敵を射て、直線をまとめて撃つ。" },
+  { id:"relicEdge", cost:16, name:"切れ味を持って出る", text:"夜の最初から、攻撃が1増える。" },
+  { id:"relicHeart", cost:20, name:"残心を持って出る", text:"各戦いで一度、致命傷を耐える。" },
+  { id:"bearerHp", cost:14, name:"灯持ちの体力+4", text:"最大2回まで。次の夜から効く。", max:2 }
+];
+
+const FIGHTS = {
+  easy: { name:"辻の影", layouts:[
+    { enemies:[{kind:"rat",x:1,y:3},{kind:"rat",x:3,y:3},{kind:"umbrella",x:2,y:1}],
+      lanterns:[[1,2],[3,2]], hazards:[[0,2]], rubble:[] },
+    { enemies:[{kind:"rat",x:0,y:3},{kind:"rat",x:4,y:2},{kind:"umbrella",x:2,y:2}],
+      lanterns:[[1,1],[3,1]], hazards:[[2,3]], rubble:[[1,2]] }
+  ]},
+  mid: { name:"回る灯", layouts:[
+    { enemies:[{kind:"lamp",x:2,y:2},{kind:"rat",x:0,y:3},{kind:"wisp",x:4,y:0}],
+      lanterns:[[1,1],[3,3]], hazards:[[4,3]], rubble:[[2,0]] }
+  ]},
+  normal: { name:"二重の傘", layouts:[
+    { enemies:[{kind:"umbrella",x:1,y:1},{kind:"umbrella",x:3,y:1},{kind:"rat",x:2,y:3},{kind:"rat",x:0,y:1}],
+      lanterns:[[2,2],[4,2]], hazards:[[1,3]], rubble:[] }
+  ]},
+  elite: { name:"夜番の輪", layouts:[
+    { enemies:[{kind:"warden",x:2,y:2},{kind:"lamp",x:1,y:1},{kind:"wisp",x:3,y:0},{kind:"rat",x:4,y:3}],
+      lanterns:[[0,2],[4,1]], hazards:[[2,3]], rubble:[[2,1]] }
+  ]},
+  boss: { name:"月喰い", layouts:[
+    { enemies:[{kind:"boss",x:2,y:1},{kind:"rat",x:0,y:2},{kind:"rat",x:4,y:2}],
+      lanterns:[[1,3],[3,3]], hazards:[[2,3]], rubble:[] }
+  ]}
+};
+
+const ORDER = { boss:0, warden:1, umbrella:2, lamp:3, rat:4, wisp:5 };
+
+const S = {
+  meta: null,
+  run: null,
+  battle: null,
+  screen: "title",
+  mode: "idle",
+  selectedUid: null,
+  inspect: null,
+  aimEnemy: null,
+  undo: [],
+  lock: false,
+  skip: false,
+  preview: false,
+  modal: null,
+  floats: [],
+  cue: null,
+  token: 0,
+  reapTimer: 0,
+  noSave: false
+};
+
+function defaultMeta() {
+  return {
+    embers: 0, bestScore: 0, runs: 0, wins: 0, mute: false,
+    unlocks: { tanuki:false, archer:false, relicEdge:false, relicHeart:false, bearerHp:0 }
+  };
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function rngNext(state) {
+  let a = state | 0;
+  a = (a + 0x6D2B79F5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return { state: a >>> 0, value: ((t ^ (t >>> 14)) >>> 0) / 4294967296 };
+}
+function rng() {
+  const n = rngNext(S.run.rngState || 1);
+  S.run.rngState = n.state;
+  return n.value;
+}
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function save() {
+  if (S.noSave) return;
+  try {
+    if (S.battle && S.run) syncParty();
+    localStorage.setItem(KEY, JSON.stringify({ v:1, meta:S.meta, run:S.run }));
+  } catch (e) { /* 容量不足などは無視する */ }
+}
+function load() {
+  S.meta = defaultMeta();
+  S.run = null;
+  S.battle = null;
+  S.screen = "title";
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.meta) {
+      S.meta = Object.assign(defaultMeta(), data.meta);
+      S.meta.unlocks = Object.assign(defaultMeta().unlocks, data.meta.unlocks || {});
+    }
+    if (data.run) {
+      S.run = data.run;
+      S.battle = S.run.battle || null;
+      S.screen = "play";
+      if (S.battle) {
+        S.battle.ending = false;
+        S.lock = false;
+        S.mode = "idle";
+        S.selectedUid = null;
+      }
+    }
+  } catch (e) {
+    S.meta = defaultMeta();
+    S.run = null;
+    S.battle = null;
+    S.screen = "title";
+  }
+}
+
+function spirit(unit) { return SPIRITS[unit.kind]; }
+function hasRelic(id) { return !!(S.run && S.run.relics && S.run.relics.includes(id)); }
+function edge() { return hasRelic("edge") ? 1 : 0; }
+function scaleN(n) {
+  const night = (S.run && S.run.night) || 1;
+  const s = 1 + Math.min(8, night - 1) * 0.12;
+  return Math.max(1, Math.round(n * s));
+}
+function inb(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
+function neigh(x, y) {
+  return [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy]) => [x+dx, y+dy]).filter(([nx,ny]) => inb(nx, ny));
+}
+function dist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+function living(side) {
+  if (!S.battle) return [];
+  return S.battle.units.filter((u) => u.side === side && u.hp > 0);
+}
+function byId(id) { return S.battle && S.battle.units.find((u) => u.uid === id); }
+function unitAt(x, y) { return S.battle.units.find((u) => u.hp > 0 && u.x === x && u.y === y) || null; }
+function occupied(x, y, ignore) {
+  return S.battle.units.some((u) => u.hp > 0 && u.x === x && u.y === y && u.uid !== ignore);
+}
+function rubble(x, y) { return S.battle.rubble.some((t) => t[0] === x && t[1] === y); }
+function tile(list, x, y) { return S.battle[list].some((t) => t[0] === x && t[1] === y); }
+function selected() {
+  if (!S.battle || !S.selectedUid) return null;
+  const u = byId(S.selectedUid);
+  if (!u || u.hp <= 0 || u.side !== "ally" || u.acted) return null;
+  return u;
+}
+function log(msg) {
+  if (S.preview || !S.battle) return;
+  S.battle.log = S.battle.log || [];
+  S.battle.log.push(msg);
+  if (S.battle.log.length > 8) S.battle.log.shift();
+}
+function float(unit, text, kind) {
+  if (S.preview || !unit) return;
+  S.floats.push({ uid: unit.uid, text, kind });
+}
+function syncParty() {
+  if (!S.battle || !S.run || !S.run.party) return;
+  for (const u of S.battle.units) {
+    if (u.side !== "ally") continue;
+    const p = S.run.party.find((x) => x.uid === u.uid);
+    if (p) p.hp = Math.max(0, u.hp);
+  }
+}
+function sleep(ms) {
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t = (window.__FAST__ || reduce) ? 0 : ms;
+  return new Promise((r) => setTimeout(r, t));
+}
+function toast(text) {
+  if (window.__FAST__ || S.preview) return;
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  clearTimeout(S.toastTimer);
+  S.toastTimer = setTimeout(() => { el.classList.remove("show"); el.textContent = ""; }, 1000);
+}
+function tone(freq, dur, type, gain) {
+  if (S.meta.mute || S.preview || window.__FAST__) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    if (!S.actx) S.actx = new AC();
+    if (S.actx.state === "suspended") S.actx.resume();
+    const t = S.actx.currentTime;
+    const o = S.actx.createOscillator();
+    const g = S.actx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain || 0.04, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(S.actx.destination);
+    o.start(t);
+    o.stop(t + dur);
+  } catch (e) { /* 音が出せなくても遊べる */ }
+}
+function playCue(cue) {
+  if (cue === "hit") tone(150, 0.09, "sawtooth", 0.045);
+  else if (cue === "guard") tone(480, 0.07, "triangle", 0.04);
+  else if (cue === "skill") { tone(620, 0.07, "triangle", 0.04); tone(860, 0.09, "sine", 0.03); }
+  else if (cue === "move") tone(320, 0.04, "sine", 0.03);
+  else if (cue === "heal") tone(720, 0.08, "sine", 0.04);
+  else if (cue === "win") { tone(523, 0.12, "triangle", 0.05); tone(659, 0.16, "triangle", 0.04); }
+  else if (cue === "lose") tone(110, 0.22, "sine", 0.05);
+  else if (cue === "ui") tone(540, 0.03, "square", 0.02);
+}
+
+function skillCost(unit) {
+  return Math.max(1, spirit(unit).skill.cost + (unit.skillCostMod || 0));
+}
+function guardAmount(unit) { return spirit(unit).guard; }
+
+function basicDamage(unit, target) {
+  const sp = spirit(unit);
+  let d = sp.atk + (unit.atkMod || 0) + edge();
+  if (unit.kind === "archer" && dist(unit, target) === 1) d = sp.near + (unit.atkMod || 0) + edge();
+  if (unit.kind === "sparrow" && backstab(unit, target)) d += sp.back;
+  if (target.kind === "boss" && target.openCore) d += 4;
+  return Math.max(1, d);
+}
+function backstab(attacker, target) {
+  return living("ally").some((a) => {
+    if (a.uid === attacker.uid) return false;
+    if (dist(a, target) !== 1) return false;
+    const sx = Math.sign(attacker.x - target.x), sy = Math.sign(attacker.y - target.y);
+    const ax = Math.sign(a.x - target.x), ay = Math.sign(a.y - target.y);
+    if (attacker.x === target.x && a.x === target.x && sy && ay && sy === -ay) return true;
+    if (attacker.y === target.y && a.y === target.y && sx && ax && sx === -ax) return true;
+    return false;
+  });
+}
+function los(a, b) {
+  const dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y);
+  if (dx && dy) return false;
+  let x = a.x + dx, y = a.y + dy;
+  while (x !== b.x || y !== b.y) {
+    if (!inb(x, y) || rubble(x, y) || occupied(x, y)) return false;
+    x += dx; y += dy;
+  }
+  return true;
+}
+function attackTargets(unit) {
+  return living("enemy").filter((e) => {
+    const d = dist(unit, e);
+    if (unit.kind !== "archer") return d === 1;
+    if (d === 1) return true;
+    return d >= 2 && d <= 3 && los(unit, e);
+  });
+}
+function reachTiles(unit, range) {
+  const max = range == null ? unit.move : range;
+  const q = [{ x: unit.x, y: unit.y, d: 0 }];
+  const seen = new Set([unit.x + "," + unit.y]);
+  const out = [];
+  while (q.length) {
+    const c = q.shift();
+    if (c.d > 0) out.push(c);
+    if (c.d >= max) continue;
+    for (const [nx, ny] of neigh(c.x, c.y)) {
+      const k = nx + "," + ny;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (rubble(nx, ny) || occupied(nx, ny, unit.uid)) continue;
+      q.push({ x: nx, y: ny, d: c.d + 1 });
+    }
+  }
+  return out;
+}
+function diveLands(unit, enemy) {
+  const reach = new Set(reachTiles(unit, 3).map((t) => t.x + "," + t.y));
+  reach.add(unit.x + "," + unit.y);
+  const lands = [];
+  for (const [nx, ny] of neigh(enemy.x, enemy.y)) {
+    if (rubble(nx, ny) || occupied(nx, ny, unit.uid)) continue;
+    if (reach.has(nx + "," + ny)) lands.push({ x: nx, y: ny });
+  }
+  return lands;
+}
+function rayEnemies(unit, dx, dy) {
+  const hits = [];
+  for (let i = 1; i <= 3; i++) {
+    const x = unit.x + dx * i, y = unit.y + dy * i;
+    if (!inb(x, y) || rubble(x, y)) break;
+    const u = unitAt(x, y);
+    if (u && u.side === "enemy") hits.push(u);
+  }
+  return hits;
+}
+function skillReady(unit) {
+  if (S.battle.lantern < skillCost(unit)) return false;
+  if (unit.kind === "fox") return true;
+  if (unit.kind === "bearer") return living("enemy").some((e) => dist(unit, e) === 1);
+  if (unit.kind === "sparrow") return living("enemy").some((e) => diveLands(unit, e).length);
+  if (unit.kind === "tanuki") {
+    if (S.battle.traps.length >= 2) return false;
+    return neigh(unit.x, unit.y).some(([x, y]) => !rubble(x, y) && !occupied(x, y) && !S.battle.traps.some((t) => t.x === x && t.y === y));
+  }
+  if (unit.kind === "archer") return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => rayEnemies(unit, dx, dy).length);
+  return false;
+}
+
+function stepToward(from, to) {
+  const dx = Math.sign(to.x - from.x), dy = Math.sign(to.y - from.y);
+  const opts = [];
+  if (dx && dy) {
+    if (Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)) opts.push({ x: from.x + dx, y: from.y }, { x: from.x, y: from.y + dy });
+    else opts.push({ x: from.x, y: from.y + dy }, { x: from.x + dx, y: from.y });
+  } else if (dx) opts.push({ x: from.x + dx, y: from.y });
+  else if (dy) opts.push({ x: from.x, y: from.y + dy });
+  for (const o of opts) {
+    if (inb(o.x, o.y) && !rubble(o.x, o.y) && !occupied(o.x, o.y)) return o;
+  }
+  return null;
+}
+function nearestAlly(enemy) {
+  const list = living("ally").slice();
+  list.sort((a, b) => dist(enemy, a) - dist(enemy, b) || a.x - b.x || a.y - b.y);
+  return list[0] || null;
+}
+function lowestAlly() {
+  const list = living("ally").slice();
+  list.sort((a, b) => a.hp - b.hp || a.x - b.x);
+  return list[0] || null;
+}
+
+function makeIntent(e) {
+  if (e.kind === "rat") {
+    const adj = living("ally").filter((a) => dist(e, a) === 1);
+    if (adj.length) {
+      adj.sort((a, b) => a.hp - b.hp || a.x - b.x);
+      const t = adj[0];
+      return { kind:"attack", tiles:[{ x:t.x, y:t.y }], dmg:e.atk, label:`${t.name}のいるマスを${e.atk}攻撃` };
+    }
+    const n = nearestAlly(e);
+    const step = n && stepToward(e, n);
+    if (step) return { kind:"move", x:step.x, y:step.y, tiles:[], label:"青枠のマスへ近づく" };
+    return { kind:"wait", tiles:[], label:"様子を見ている" };
+  }
+  if (e.kind === "umbrella") {
+    if (e.mode === 1) return { kind:"guard", amount:e.guard, tiles:[], label:`踏ん張って盾${e.guard}` };
+    const n = nearestAlly(e);
+    let dx = 0, dy = 1;
+    if (n) {
+      if (Math.abs(n.x - e.x) > Math.abs(n.y - e.y)) dx = Math.sign(n.x - e.x);
+      else dy = Math.sign(n.y - e.y) || 1;
+    }
+    const tiles = [];
+    for (let i = 1; i <= 2; i++) {
+      const x = e.x + dx * i, y = e.y + dy * i;
+      if (inb(x, y)) tiles.push({ x, y });
+    }
+    return { kind:"attack", tiles, dmg:e.atk, label:`赤く示した${tiles.length}マスを${e.atk}攻撃` };
+  }
+  if (e.kind === "lamp") {
+    if (e.charge) {
+      const tiles = [];
+      for (let x = 0; x < COLS; x++) if (x !== e.x) tiles.push({ x, y: e.y });
+      return { kind:"attack", tiles, dmg:e.atk, flash:true, label:`同じ段のほかの者を${e.atk}攻撃` };
+    }
+    const weight = [0, 0, 0, 0, 0];
+    living("ally").forEach((a) => { weight[a.x] += 1; });
+    let best = e.x, bestW = -1;
+    for (let x = 0; x < COLS; x++) if (weight[x] > bestW) { bestW = weight[x]; best = x; }
+    const dir = Math.sign(best - e.x);
+    if (!dir) return { kind:"charge", tiles:[], label:"その場で光を溜める" };
+    const nx = e.x + dir;
+    if (inb(nx, e.y) && !occupied(nx, e.y) && !rubble(nx, e.y)) {
+      return { kind:"move", x:nx, y:e.y, charge:true, tiles:[], label:"青枠のマスへ移動して光を溜める" };
+    }
+    return { kind:"charge", tiles:[], label:"その場で光を溜める" };
+  }
+  if (e.kind === "wisp") {
+    const label = e.timer <= 1 ? "次の敵の番に、ほかの敵を回復して消える" : `育っている。あと${e.timer}回`;
+    return { kind:"grow", tiles:[], label };
+  }
+  if (e.kind === "warden") {
+    const near = living("enemy").filter((o) => o.uid !== e.uid && o.kind !== "boss" && dist(o, e) === 1);
+    if (near.length) {
+      return { kind:"ward", amount:e.guard, targets: near.map((o) => o.uid), tiles:[], label:`盾${e.guard}。次の番、隣の敵へのダメージを半分肩代わり` };
+    }
+    const adj = living("ally").filter((a) => dist(a, e) === 1);
+    if (adj.length) {
+      adj.sort((a, b) => a.hp - b.hp || a.x - b.x);
+      return { kind:"attack", tiles:[{ x:adj[0].x, y:adj[0].y }], dmg:e.atk, label:`${adj[0].name}のいるマスを${e.atk}攻撃` };
+    }
+    const n = nearestAlly(e);
+    const step = n && stepToward(e, n);
+    if (step) return { kind:"move", x:step.x, y:step.y, tiles:[], label:"青枠のマスへ近づく" };
+    return { kind:"guard", amount:6, tiles:[], label:"盾6" };
+  }
+  if (e.kind === "boss") {
+    const pat = e.pattern || 0;
+    if (pat === 0) {
+      return { kind:"pull", dmg:e.pullDmg, tiles: neigh(e.x, e.y).map(([x, y]) => ({ x, y })), label:`味方を1マス引き、隣なら${e.pullDmg}ダメージ` };
+    }
+    if (pat === 1) {
+      const below = living("ally").filter((a) => a.y > e.y).length;
+      const above = living("ally").filter((a) => a.y < e.y).length;
+      const dy = above > below ? -1 : 1;
+      const y = e.y + dy;
+      const tiles = [];
+      if (inb(0, y)) for (const x of [e.x - 1, e.x, e.x + 1]) if (inb(x, y)) tiles.push({ x, y });
+      return { kind:"attack", tiles, dmg:e.breathDmg, label:`赤く示したマスを${e.breathDmg}攻撃` };
+    }
+    const adj = living("ally").filter((a) => dist(a, e) === 1);
+    if (!adj.length) {
+      const n = lowestAlly();
+      const step = n && stepToward(e, n);
+      if (step) return { kind:"move", x:step.x, y:step.y, tiles:[], label:"青枠のマスへ、弱い味方に近づく" };
+      return { kind:"wait", tiles:[], label:"届かない" };
+    }
+    adj.sort((a, b) => a.hp - b.hp || a.x - b.x);
+    return { kind:"attack", tiles:[{ x:adj[0].x, y:adj[0].y }], dmg:e.biteDmg, heal:4, label:`${adj[0].name}のマスを${e.biteDmg}攻撃。当たれば4回復` };
+  }
+  return { kind:"wait", tiles:[], label:"様子を見ている" };
+}
+function commitIntents() {
+  for (const e of living("enemy")) {
+    e.openCore = e.kind === "boss" && S.battle.round % 3 === 0;
+    e.intent = makeIntent(e);
+    if (e.openCore && e.intent) e.intent.label = "核が開いている。" + e.intent.label;
+  }
+}
+
+function deal(target, amount, opts) {
+  opts = opts || {};
+  if (!target || target.hp <= 0 || amount <= 0) return 0;
+  if (opts.attack && !opts.noDodge && target.dodge > 0) {
+    target.dodge -= 1;
+    float(target, "回避", "miss");
+    log(target.name + "はかわした");
+    return 0;
+  }
+  if (opts.attack && !opts.redirect && target.side === "ally") {
+    const fox = living("ally").find((a) => a.intercept && a.uid !== target.uid && dist(a, target) === 1);
+    if (fox) {
+      fox.intercept = false;
+      log(fox.name + "が" + target.name + "を庇った");
+      float(target, "庇", "block");
+      return deal(fox, amount, Object.assign({}, opts, { redirect:true }));
+    }
+  }
+  if (opts.attack && !opts.redirect && !opts.noward && target.side === "enemy" && target.warded) {
+    const warden = living("enemy").find((w) => w.warding && w.uid !== target.uid);
+    if (warden) {
+      const toW = Math.ceil(amount / 2);
+      const toS = amount - toW;
+      const a = toS ? deal(target, toS, Object.assign({}, opts, { redirect:true, noward:true })) : 0;
+      const b = toW ? deal(warden, toW, Object.assign({}, opts, { redirect:true, noward:true })) : 0;
+      return a + b;
+    }
+  }
+  let dmg = amount;
+  if (target.block > 0) {
+    const abs = Math.min(target.block, dmg);
+    target.block -= abs;
+    dmg -= abs;
+    if (abs) float(target, "盾" + abs, "block");
+  }
+  if (dmg <= 0) return 0;
+  if (target.side === "ally" && S.battle.heartLeft && target.hp > 1 && dmg >= target.hp) {
+    target.hp = 1;
+    S.battle.heartLeft = false;
+    float(target, "残心", "gold");
+    log(target.name + "は残心で耐えた");
+    return amount;
+  }
+  target.hp -= dmg;
+  target.flash = true;
+  float(target, "-" + dmg, "dmg");
+  if (target.hp <= 0) {
+    target.hp = 0;
+    onDown(target);
+  } else if (target.side === "enemy") {
+    onEnemyHurt(target);
+  }
+  return dmg;
+}
+function onDown(target) {
+  log(target.name + "は倒れた");
+  if (target.side === "enemy" && !target.fled) {
+    S.battle.kills += 1;
+    if (hasRelic("siphon")) {
+      S.battle.lantern += 1;
+      float(target, "灯+1", "gold");
+    }
+    if (target.kind === "wisp") S.battle.bonusGold = (S.battle.bonusGold || 0) + 8;
+  }
+}
+function onEnemyHurt(target) {
+  if (target.kind === "lamp" && target.charge) {
+    target.charge = 0;
+    target.intent = { kind:"wait", tiles:[], label:"光が散った。この番は動けない" };
+    log(target.name + "の光が散った");
+    float(target, "散", "gold");
+  }
+  if (target.kind === "boss" && target.openCore && !target.stunned) {
+    target.stunned = true;
+    target.intent = { kind:"wait", tiles:[], label:"核を撃たれて、この番は動けない" };
+    log("核を撃ち、月喰いを止めた");
+    float(target, "核", "gold");
+  }
+}
+function heal(unit, n) {
+  if (!unit || unit.hp <= 0 || n <= 0) return 0;
+  const before = unit.hp;
+  unit.hp = Math.min(unit.maxHp, unit.hp + n);
+  const g = unit.hp - before;
+  if (g > 0) float(unit, "+" + g, "heal");
+  return g;
+}
+function gainBlock(unit, n) {
+  if (!unit || n <= 0) return;
+  unit.block += n;
+  float(unit, "盾+" + n, "block");
+}
+function stagger(unit) {
+  unit.intent = { kind:"wait", tiles:[], label:"よろめいて、この番は動けない" };
+  if (unit.kind === "lamp") unit.charge = 0;
+}
+function triggerTrapAt(unit) {
+  if (!unit || unit.hp <= 0 || unit.side !== "enemy") return;
+  const i = S.battle.traps.findIndex((t) => t.x === unit.x && t.y === unit.y);
+  if (i < 0) return;
+  const trap = S.battle.traps.splice(i, 1)[0];
+  log(unit.name + "が罠を踏んだ");
+  deal(unit, trap.dmg, { attack:true });
+}
+function tryMove(e, x, y) {
+  if (!inb(x, y) || rubble(x, y) || occupied(x, y, e.uid)) return false;
+  if (Math.abs(e.x - x) + Math.abs(e.y - y) !== 1) return false;
+  e.x = x; e.y = y;
+  triggerTrapAt(e);
+  return true;
+}
+function advancePattern(e) {
+  if (e.kind === "umbrella") e.mode = e.mode ? 0 : 1;
+  if (e.kind === "boss") e.pattern = ((e.pattern || 0) + 1) % 3;
+}
+function applyEnemy(e) {
+  if (!e || e.hp <= 0) return;
+  triggerTrapAt(e);
+  if (e.hp <= 0) return;
+  if (e.stunned) {
+    log(e.name + "は動けない");
+    e.stunned = false;
+    advancePattern(e);
+    return;
+  }
+  const it = e.intent || { kind:"wait", tiles:[] };
+  if (it.kind === "move") {
+    tryMove(e, it.x, it.y);
+    if (it.charge && e.hp > 0) e.charge = 1;
+  } else if (it.kind === "attack") {
+    let hitAlly = false;
+    for (const t of it.tiles || []) {
+      const u = unitAt(t.x, t.y);
+      if (!u || u.uid === e.uid) continue;
+      const before = u.hp;
+      deal(u, it.dmg, { attack:true, from:e });
+      if (u.side === "ally" && u.hp < before) hitAlly = true;
+    }
+    if (it.heal && hitAlly && e.hp > 0) heal(e, it.heal);
+  } else if (it.kind === "guard") {
+    gainBlock(e, it.amount || 0);
+  } else if (it.kind === "ward") {
+    gainBlock(e, it.amount || 0);
+    e.warding = true;
+    for (const id of it.targets || []) {
+      const t = byId(id);
+      if (t && t.hp > 0) t.warded = true;
+    }
+  } else if (it.kind === "charge") {
+    e.charge = 1;
+  } else if (it.kind === "grow") {
+    e.timer -= 1;
+    if (e.timer <= 0) {
+      for (const o of living("enemy")) if (o.uid !== e.uid) heal(o, e.healAmount || 6);
+      e.hp = 0;
+      e.fled = true;
+      log(e.name + "は敵を癒やして消えた");
+    }
+  } else if (it.kind === "pull") {
+    const list = living("ally").slice().sort((a, b) => dist(b, e) - dist(a, e));
+    for (const a of list) {
+      if (dist(a, e) <= 1) continue;
+      const step = stepToward(a, e);
+      if (step) { a.x = step.x; a.y = step.y; }
+    }
+    for (const a of living("ally")) {
+      if (dist(a, e) === 1) deal(a, it.dmg, { attack:true, from:e });
+    }
+  }
+  if (e.hp > 0) advancePattern(e);
+}
+function applyTerrain() {
+  for (const u of S.battle.units.slice()) {
+    if (u.hp <= 0) continue;
+    if (u.side === "ally" && tile("lanterns", u.x, u.y)) {
+      S.battle.lantern += 1;
+      float(u, "灯+1", "gold");
+    }
+  }
+  for (const u of S.battle.units.slice()) {
+    if (u.hp <= 0) continue;
+    if (tile("hazards", u.x, u.y)) deal(u, 3, { hazard:true });
+  }
+  for (const u of S.battle.units) {
+    u.block = 0;
+    if (u.side === "ally") u.intercept = false;
+  }
+}
+function enemyOrder() {
+  return living("enemy").slice().sort((a, b) => (ORDER[a.kind] - ORDER[b.kind]) || a.y - b.y || a.x - b.x);
+}
+function previewLosses() {
+  if (!S.battle) return null;
+  const snap = JSON.stringify(S.battle);
+  const clone = JSON.parse(snap);
+  const prev = S.battle;
+  const prevFloats = S.floats;
+  S.battle = clone;
+  S.preview = true;
+  S.floats = [];
+  try {
+    for (const e of S.battle.units) if (e.side === "enemy") { e.warded = false; e.warding = false; }
+    for (const e0 of enemyOrder()) {
+      const e = byId(e0.uid);
+      if (!e || e.hp <= 0) continue;
+      applyEnemy(e);
+      if (!living("ally").length || !living("enemy").length) break;
+    }
+    if (living("ally").length && living("enemy").length) applyTerrain();
+    const losses = {};
+    for (const a of prev.units) {
+      if (a.side !== "ally") continue;
+      const c = S.battle.units.find((u) => u.uid === a.uid);
+      losses[a.uid] = a.hp - (c ? c.hp : 0);
+    }
+    return losses;
+  } catch (err) {
+    return null;
+  } finally {
+    S.battle = prev;
+    S.preview = false;
+    S.floats = prevFloats;
+    if (JSON.stringify(S.battle) !== snap) console.error("preview mutated");
+  }
+}
+
+function snapshot() {
+  return JSON.stringify({
+    battle: S.battle,
+    selectedUid: S.selectedUid,
+    mode: "idle",
+    aimEnemy: null
+  });
+}
+function saveUndo() {
+  S.undo.push(snapshot());
+  if (S.undo.length > 40) S.undo.shift();
+}
+function undo() {
+  if (S.lock || !S.undo.length || !S.battle) return;
+  const raw = S.undo.pop();
+  const data = JSON.parse(raw);
+  S.battle = data.battle;
+  if (S.run) S.run.battle = S.battle;
+  S.selectedUid = data.selectedUid;
+  S.mode = "idle";
+  S.aimEnemy = null;
+  S.inspect = null;
+  S.cue = "ui";
+  present();
+  save();
+}
+
+function pushEnemy(attacker, target) {
+  stagger(target);
+  const dx = Math.sign(target.x - attacker.x);
+  const dy = Math.sign(target.y - attacker.y);
+  const nx = target.x + dx, ny = target.y + dy;
+  const slam = 3 + (hasRelic("shove") ? 2 : 0);
+  if (!inb(nx, ny) || rubble(nx, ny) || occupied(nx, ny, target.uid)) {
+    log(target.name + "は動けず、追加で" + slam);
+    return slam;
+  }
+  target.x = nx;
+  target.y = ny;
+  log(target.name + "を押して、予告を崩した");
+  triggerTrapAt(target);
+  return 0;
+}
+
+function checkBattleEnd() {
+  if (!S.battle || S.battle.ending) return true;
+  if (!living("ally").length) {
+    S.battle.ending = true;
+    S.lock = true;
+    present();
+    setTimeout(() => loseBattle(), window.__FAST__ ? 0 : 420);
+    return true;
+  }
+  if (!living("enemy").length) {
+    S.battle.ending = true;
+    S.lock = true;
+    present();
+    setTimeout(() => winBattle(), window.__FAST__ ? 0 : 420);
+    return true;
+  }
+  return false;
+}
+function finishAct(unit) {
+  unit.acted = true;
+  unit.moved = true;
+  S.mode = "idle";
+  S.aimEnemy = null;
+  if (checkBattleEnd()) return;
+  present();
+  save();
+}
+function doMove(unit, x, y) {
+  if (S.lock || unit.moved || unit.acted) return;
+  const ok = reachTiles(unit).some((t) => t.x === x && t.y === y);
+  if (!ok) return;
+  saveUndo();
+  unit.x = x;
+  unit.y = y;
+  unit.moved = true;
+  S.cue = "move";
+  S.mode = "idle";
+  present();
+  save();
+}
+function doAttack(unit, target) {
+  if (S.lock || unit.acted || !target || target.hp <= 0) return;
+  if (!attackTargets(unit).some((e) => e.uid === target.uid)) return;
+  saveUndo();
+  const dmg = basicDamage(unit, target);
+  if (unit.kind === "tanuki") {
+    const extra = pushEnemy(unit, target);
+    if (target.hp > 0) deal(target, dmg + extra, { attack:true, from:unit });
+  } else {
+    deal(target, dmg, { attack:true, from:unit });
+  }
+  if (unit.kind === "fox") heal(unit, 2);
+  S.cue = "hit";
+  finishAct(unit);
+}
+function doGuard(unit) {
+  if (S.lock || !unit || unit.acted) return;
+  saveUndo();
+  gainBlock(unit, guardAmount(unit));
+  if (unit.kind === "fox") {
+    for (const a of living("ally")) if (a.uid !== unit.uid && dist(a, unit) === 1) gainBlock(a, 3);
+  }
+  if (unit.kind === "sparrow") unit.dodge = Math.max(unit.dodge || 0, 1);
+  S.cue = "guard";
+  log(unit.name + "は身を守った");
+  finishAct(unit);
+}
+function doWait(unit) {
+  if (S.lock || !unit || unit.acted) return;
+  saveUndo();
+  if (!unit.moved) {
+    S.battle.lantern += 1;
+    gainBlock(unit, 3);
+    log(unit.name + "は灯を整えた");
+    S.cue = "heal";
+  } else S.cue = "ui";
+  finishAct(unit);
+}
+function pay(unit) {
+  const cost = skillCost(unit);
+  if (S.battle.lantern < cost) return false;
+  S.battle.lantern -= cost;
+  return true;
+}
+function castBlade(unit, target) {
+  if (S.lock || unit.acted || !target || dist(unit, target) !== 1 || target.side !== "enemy" || target.hp <= 0) return;
+  if (S.battle.lantern < skillCost(unit)) return;
+  saveUndo();
+  if (!pay(unit)) { S.undo.pop(); return; }
+  let dmg = 8 + (unit.skillPower || 0) + edge();
+  if (target.kind === "boss" && target.openCore) dmg += 4;
+  deal(target, dmg, { attack:true, from:unit });
+  gainBlock(unit, 2);
+  S.cue = "skill";
+  finishAct(unit);
+}
+function beginDiveLand(unit, enemy) {
+  const lands = diveLands(unit, enemy);
+  if (!lands.length) return;
+  S.aimEnemy = enemy.uid;
+  if (lands.length === 1) castDive(unit, enemy, lands[0].x, lands[0].y);
+  else { S.mode = "aim-land"; present(); }
+}
+function castDive(unit, enemy, x, y) {
+  if (S.lock || unit.acted || !enemy || enemy.hp <= 0) return;
+  const lands = diveLands(unit, enemy);
+  if (!lands.some((t) => t.x === x && t.y === y)) return;
+  if (S.battle.lantern < skillCost(unit)) return;
+  saveUndo();
+  if (!pay(unit)) { S.undo.pop(); return; }
+  unit.x = x; unit.y = y; unit.moved = true;
+  let dmg = 6 + (unit.skillPower || 0) + edge();
+  if (backstab(unit, enemy)) dmg += spirit(unit).back;
+  if (enemy.kind === "boss" && enemy.openCore) dmg += 4;
+  deal(enemy, dmg, { attack:true, from:unit });
+  S.cue = "skill";
+  finishAct(unit);
+}
+function castTrap(unit, x, y) {
+  if (S.lock || unit.acted) return;
+  if (Math.abs(unit.x - x) + Math.abs(unit.y - y) !== 1) return;
+  if (!inb(x, y) || rubble(x, y) || occupied(x, y) || S.battle.traps.some((t) => t.x === x && t.y === y)) return;
+  if (S.battle.traps.length >= 2) return;
+  if (S.battle.lantern < skillCost(unit)) return;
+  saveUndo();
+  if (!pay(unit)) { S.undo.pop(); return; }
+  S.battle.traps.push({ x, y, dmg: 6 + (unit.skillPower || 0) + edge() });
+  log("罠釜を置いた");
+  S.cue = "skill";
+  finishAct(unit);
+}
+function castVolley(unit, dx, dy) {
+  if (S.lock || unit.acted) return;
+  const hits = rayEnemies(unit, dx, dy);
+  if (!hits.length) return;
+  if (S.battle.lantern < skillCost(unit)) return;
+  saveUndo();
+  if (!pay(unit)) { S.undo.pop(); return; }
+  for (const t of hits) {
+    if (t.hp <= 0) continue;
+    let dmg = 4 + (unit.skillPower || 0) + edge();
+    if (t.kind === "boss" && t.openCore) dmg += 4;
+    deal(t, dmg, { attack:true, from:unit });
+  }
+  S.cue = "skill";
+  finishAct(unit);
+}
+function castAegis(unit) {
+  if (S.lock || unit.acted) return;
+  if (S.battle.lantern < skillCost(unit)) return;
+  saveUndo();
+  if (!pay(unit)) { S.undo.pop(); return; }
+  unit.intercept = true;
+  log(unit.name + "が結界を張った");
+  S.cue = "skill";
+  finishAct(unit);
+}
+function beginSkill(unit) {
+  if (S.lock || !unit || unit.acted || !skillReady(unit)) return;
+  if (unit.kind === "fox") { castAegis(unit); return; }
+  if (unit.kind === "bearer" || unit.kind === "sparrow") { S.mode = "aim-skill"; present(); return; }
+  if (unit.kind === "tanuki") { S.mode = "aim-trap"; present(); return; }
+  if (unit.kind === "archer") { S.mode = "aim-dir"; present(); return; }
+}
+function beginAttack(unit) {
+  if (S.lock || !unit || unit.acted || !attackTargets(unit).length) return;
+  S.mode = "aim";
+  present();
+}
+function cancelAim() {
+  S.mode = "idle";
+  S.aimEnemy = null;
+  present();
+}
+
+async function enemyPhase() {
+  if (!S.battle || S.lock) return;
+  const my = ++S.token;
+  S.lock = true;
+  S.skip = false;
+  S.mode = "idle";
+  S.selectedUid = null;
+  toast("敵の番");
+  present();
+  try {
+    for (const e of S.battle.units) if (e.side === "enemy") { e.warded = false; e.warding = false; }
+    const order = enemyOrder();
+    for (const e0 of order) {
+      if (my !== S.token || !S.battle || S.battle.ending) return;
+      const e = byId(e0.uid);
+      if (!e || e.hp <= 0) continue;
+      applyEnemy(e);
+      S.cue = S.floats.some((f) => f.kind === "dmg") ? "hit" : null;
+      present();
+      if (checkBattleEnd()) return;
+      await sleep(S.skip ? 0 : 260);
+    }
+    if (my !== S.token || !S.battle || S.battle.ending) return;
+    applyTerrain();
+    const hurt = living("ally").some((a) => S.floats.some((f) => f.uid === a.uid && f.kind === "dmg"));
+    if (!hurt && living("ally").length) log("味方は誰も体力を落としていない");
+    S.cue = S.floats.some((f) => f.kind === "dmg") ? "hit" : null;
+    present();
+    if (checkBattleEnd()) return;
+    await sleep(S.skip ? 0 : 180);
+    if (my !== S.token || !S.battle || S.battle.ending) return;
+    startPlayerTurn();
+    toast("あなたの番");
+    present();
+    save();
+  } catch (err) {
+    console.error(err);
+    if (my === S.token && S.battle && !S.battle.ending) {
+      S.lock = false;
+      present();
+    }
+  }
+}
+function startPlayerTurn() {
+  S.battle.round += 1;
+  for (const a of living("ally")) { a.acted = false; a.moved = false; }
+  commitIntents();
+  S.undo = [];
+  S.selectedUid = null;
+  S.mode = "idle";
+  S.aimEnemy = null;
+  S.lock = false;
+  S.skip = false;
+}
+function endTurn(confirmed) {
+  if (S.lock || !S.battle || S.battle.ending) return;
+  const pending = living("ally").some((a) => !a.acted);
+  if (pending && !confirmed) {
+    ask("まだ動いていない味方がいます。敵の番にしますか？", "敵の番へ", () => endTurn(true));
+    return;
+  }
+  enemyPhase();
+}
+function skipAnim() { S.skip = true; }
+
+function battleGold() {
+  let g = 10 + S.battle.kills * 2 + (S.battle.bonusGold || 0);
+  if (S.battle.fight === "elite") g += 12;
+  if (S.battle.fight === "boss") g += 18;
+  if (hasRelic("purse")) g += 6;
+  return g;
+}
+function winBattle() {
+  if (!S.battle || !S.run || S.run.scene === "end") return;
+  S.cue = "win";
+  S.run.kills += S.battle.kills || 0;
+  syncParty();
+  const gold = battleGold();
+  S.run.gold += gold;
+  S.run.lastGold = gold;
+  S.run.nodesCleared += 1;
+  const fight = S.battle.fight;
+  clearBattle();
+  S.lock = false;
+  S.token++;
+  if (fight === "boss") finishRun("win");
+  else {
+    S.run.rewards = rollRewards();
+    S.run.rewardIndex = null;
+    S.run.scene = "reward";
+    save();
+    present();
+  }
+}
+function loseBattle() {
+  if (!S.battle || !S.run) return;
+  S.run.kills += S.battle.kills || 0;
+  syncParty();
+  clearBattle();
+  S.lock = false;
+  S.token++;
+  finishRun("lose");
+}
+function clearBattle() {
+  S.battle = null;
+  if (S.run) S.run.battle = null;
+  S.undo = [];
+  S.mode = "idle";
+  S.selectedUid = null;
+}
+
+function calcScore(win) {
+  return S.run.nodesCleared * 200 + S.run.kills * 25 + S.run.gold + (win ? 1000 : 0) + (S.run.night - 1) * 150;
+}
+function calcEmbers(win) {
+  return S.run.nodesCleared * 2 + Math.floor(S.run.kills * 0.5) + (win ? 12 : 1);
+}
+function finishRun(outcome) {
+  if (!S.run || S.run.finished) {
+    if (S.run) { S.run.scene = "end"; S.screen = "play"; present(); }
+    return;
+  }
+  S.token++;
+  S.lock = false;
+  clearBattle();
+  S.run.finished = true;
+  S.run.outcome = outcome;
+  const win = outcome === "win";
+  S.run.score = calcScore(win);
+  S.run.embersGained = calcEmbers(win);
+  S.meta.embers += S.run.embersGained;
+  if (S.run.score > (S.meta.bestScore || 0)) S.meta.bestScore = S.run.score;
+  if (win) S.meta.wins += 1;
+  S.run.scene = "end";
+  S.screen = "play";
+  S.cue = win ? "win" : "lose";
+  save();
+  present();
+}
+function abandon() {
+  if (!S.run || S.run.finished) return;
+  ask("この夜を捨てますか？ここまでの残灯は残ります。", "捨てる", () => {
+    if (S.battle) S.run.kills += S.battle.kills || 0;
+    finishRun("abandon");
+  });
+}
+
+function flipX(x, mirror) { return mirror ? (COLS - 1 - x) : x; }
+function startBattle(spec) {
+  const def = FIGHTS[spec.fight];
+  const layout = def.layouts[spec.layout || 0];
+  const mirror = !!spec.mirror;
+  const battle = {
+    fight: spec.fight,
+    name: spec.name || def.name,
+    round: 0,
+    lantern: 2 + (hasRelic("lantern") ? 2 : 0) + (S.run.lanternBonus || 0),
+    heartLeft: hasRelic("heart"),
+    kills: 0,
+    bonusGold: 0,
+    traps: [],
+    lanterns: layout.lanterns.map(([x, y]) => [flipX(x, mirror), y]),
+    hazards: layout.hazards.map(([x, y]) => [flipX(x, mirror), y]),
+    rubble: layout.rubble.map(([x, y]) => [flipX(x, mirror), y]),
+    units: [],
+    log: [],
+    ending: false,
+    tipHidden: false
+  };
+  S.battle = battle;
+  S.run.battle = battle;
+  const livingParty = S.run.party.filter((p) => p.hp > 0);
+  const spots = livingParty.length === 1 ? [[2, 4]] : livingParty.length === 2 ? [[0, 4], [4, 4]] : [[0, 4], [2, 4], [4, 4]];
+  livingParty.forEach((p, i) => {
+    const sp = SPIRITS[p.kind];
+    battle.units.push({
+      uid: p.uid, side:"ally", kind:p.kind, name:sp.name,
+      x: spots[i][0], y: spots[i][1],
+      hp: Math.min(p.hp, p.maxHp), maxHp: p.maxHp,
+      block: 0, dodge: 0, intercept: false,
+      atkMod: p.atkMod || 0, skillCostMod: p.skillCostMod || 0, skillPower: p.skillPower || 0,
+      move: sp.move + (hasRelic("stride") ? 1 : 0),
+      acted: false, moved: false
+    });
+  });
+  let n = 1;
+  for (const e of layout.enemies) {
+    const st = ENEMIES[e.kind];
+    battle.units.push({
+      uid: "e" + (n++), side:"enemy", kind:e.kind, name:st.name,
+      x: flipX(e.x, mirror), y: e.y,
+      hp: scaleN(st.hp), maxHp: scaleN(st.hp),
+      block: 0, dodge: 0,
+      atk: scaleN(st.atk || 0),
+      guard: scaleN(st.guard || 0),
+      pullDmg: scaleN(st.pull || 4),
+      breathDmg: scaleN(st.breath || 6),
+      biteDmg: scaleN(st.bite || 9),
+      healAmount: scaleN(st.heal || 6),
+      timer: e.kind === "wisp" ? 3 : 0,
+      charge: 0, mode: 0, pattern: 0,
+      openCore: false, stunned: false, warded: false, warding: false,
+      intent: null
+    });
+  }
+  if (hasRelic("cord")) for (const a of living("ally")) a.block += 2;
+  S.run.scene = "battle";
+  S.run.notice = null;
+  S.screen = "play";
+  startPlayerTurn();
+  toast("あなたの番");
+  save();
+  present();
+}
+
+function buildRoute() {
+  const flip = () => rng() < 0.5;
+  return [
+    { kind:"battle", fight:"easy", name:"辻の影", layout: rng() < 0.5 ? 0 : 1, mirror: flip() },
+    { kind:"fork", options: shuffle([
+      { kind:"rest", title:"休息", text:"味方を癒やすか、ひとりの攻撃を鍛える。倒れた味方も、癒やすと戻る。" },
+      { kind:"shop", title:"夜市", text:"金で回復、体力、遺物、技を買う。" },
+      { kind:"shrine", title:"祠", text:"失うこともある。得ることもある。" }
+    ])},
+    { kind:"battle", fight:"mid", name:"回る灯", layout:0, mirror: flip() },
+    { kind:"fork", options: shuffle([
+      { kind:"battle", fight:"elite", name:"夜番の輪", title:"強敵", text:"報酬の金が多い、危険な戦い。", layout:0, mirror: flip() },
+      { kind:"battle", fight:"normal", name:"二重の傘", title:"通常戦", text:"無難な強さの戦い。", layout:0, mirror: flip() },
+      { kind:"shopThen", fight:"normal", name:"二重の傘", title:"夜市へ寄る", text:"買い物のあと、通常戦に入る。", layout:0, mirror: flip() }
+    ])},
+    { kind:"fork", options: shuffle([
+      { kind:"rest", title:"休息", text:"決戦の前に、癒やすか鍛える。" },
+      { kind:"shrine", title:"祠", text:"決戦の前に、祠へ寄る。" }
+    ])},
+    { kind:"battle", fight:"boss", name:"月喰い", layout:0, mirror:false }
+  ];
+}
+function enterNode() {
+  const n = S.run.route[S.run.node];
+  if (!n) { finishRun("win"); return; }
+  if (n.kind === "battle") startBattle(n);
+  else {
+    clearBattle();
+    S.run.scene = "choice";
+    save();
+    present();
+  }
+}
+function advance(countNode) {
+  if (countNode) S.run.nodesCleared += 1;
+  S.run.node += 1;
+  S.run.notice = null;
+  enterNode();
+}
+function applyOption(opt) {
+  S.modal = null;
+  if (opt.kind === "rest") {
+    S.run.scene = "rest";
+    S.run.pickedAlly = null;
+    S.run.restMode = null;
+    save(); present(); return;
+  }
+  if (opt.kind === "shop") { openShop(null); return; }
+  if (opt.kind === "shrine") { openShrine(); return; }
+  if (opt.kind === "battle") { startBattle(opt); return; }
+  if (opt.kind === "shopThen") { openShop(opt); return; }
+}
+function chooseOption(i) {
+  const node = S.run.route[S.run.node];
+  const opt = node.options[i];
+  const extra = (opt.fight) ? enemySummary(opt.fight, opt.layout) : "";
+  ask(opt.title + "。" + opt.text + (extra ? "（" + extra + "）" : ""), "進む", () => applyOption(opt));
+}
+
+function rollRewards() {
+  const opts = [];
+  const pool = Object.keys(RELICS).filter((id) => !S.run.relics.includes(id));
+  if (pool.length && rng() < 0.72) opts.push({ kind:"relic", id: pool[Math.floor(rng() * pool.length)] });
+  else {
+    const a = S.run.party[Math.floor(rng() * S.run.party.length)];
+    opts.push({ kind:"maxhp", uid:a.uid, n:4 });
+  }
+  const b = S.run.party[Math.floor(rng() * S.run.party.length)];
+  opts.push({ kind:"train", uid:b.uid });
+  if (rng() < 0.65) opts.push({ kind:"heal", n:8 });
+  else opts.push({ kind:"gold", n:16 });
+  return opts;
+}
+function rewardText(r) {
+  if (r.kind === "relic") return RELICS[r.id].name + "。" + RELICS[r.id].text;
+  if (r.kind === "maxhp") return memberName(r.uid) + "の最大体力+4。同数回復。";
+  if (r.kind === "train") return memberName(r.uid) + "の攻撃+1。";
+  if (r.kind === "heal") return "味方全員を" + r.n + "回復。倒れていても戻る。";
+  if (r.kind === "gold") return "金+" + r.n + "。";
+  return "";
+}
+function memberName(uid) {
+  const p = S.run.party.find((x) => x.uid === uid);
+  return p ? SPIRITS[p.kind].name : "味方";
+}
+function pickReward(i) {
+  if (S.run.rewardIndex === i) confirmReward();
+  else { S.run.rewardIndex = i; present(); }
+}
+function confirmReward() {
+  const r = S.run.rewards[S.run.rewardIndex];
+  if (!r) return;
+  if (r.kind === "relic") S.run.relics.push(r.id);
+  if (r.kind === "maxhp") {
+    const p = S.run.party.find((x) => x.uid === r.uid);
+    p.maxHp += r.n;
+    p.hp = Math.min(p.maxHp, p.hp + r.n);
+  }
+  if (r.kind === "train") {
+    const p = S.run.party.find((x) => x.uid === r.uid);
+    p.atkMod = (p.atkMod || 0) + 1;
+  }
+  if (r.kind === "heal") {
+    for (const p of S.run.party) p.hp = Math.min(p.maxHp, p.hp + r.n);
+  }
+  if (r.kind === "gold") S.run.gold += r.n;
+  S.run.rewards = null;
+  S.run.rewardIndex = null;
+  advance(false);
+}
+function unusedRelic() {
+  const pool = Object.keys(RELICS).filter((id) => !S.run.relics.includes(id));
+  if (!pool.length) return null;
+  return pool[Math.floor(rng() * pool.length)];
+}
+function rollShop() {
+  const items = [
+    { kind:"heal", n:10, cost:12, text:"選んだ味方を10回復。倒れていても戻る。" },
+    { kind:"maxhp", n:4, cost:18, text:"選んだ味方の最大体力+4し、同数回復。" }
+  ];
+  const relic = unusedRelic();
+  if (relic) items.push({ kind:"relic", id:relic, cost:26, text: RELICS[relic].name + "。" + RELICS[relic].text });
+  else items.push({ kind:"heal", n:8, cost:10, text:"品切れの代わりに、選んだ味方を8回復。" });
+  items.push({ kind:"skill", cost:20, text:"選んだ味方の技の灯を1下げる（最低1）。すでに1なら、技の威力+2。" });
+  return items;
+}
+function openShop(queued) {
+  S.run.queuedBattle = queued;
+  if (!S.run.shop) S.run.shop = rollShop();
+  S.run.scene = "shop";
+  const alive = S.run.party.find((p) => p.hp > 0) || S.run.party[0];
+  S.run.pickedAlly = alive.uid;
+  save(); present();
+}
+function buyItem(i) {
+  const item = S.run.shop[i];
+  if (!item || item.sold || S.run.gold < item.cost) return;
+  const p = S.run.party.find((x) => x.uid === S.run.pickedAlly) || S.run.party[0];
+  if ((item.kind === "heal" || item.kind === "maxhp" || item.kind === "skill") && !p) return;
+  S.run.gold -= item.cost;
+  if (item.kind === "heal") p.hp = Math.min(p.maxHp, p.hp + item.n);
+  if (item.kind === "maxhp") { p.maxHp += item.n; p.hp = Math.min(p.maxHp, p.hp + item.n); }
+  if (item.kind === "relic") { S.run.relics.push(item.id); item.sold = true; }
+  if (item.kind === "skill") {
+    const cur = Math.max(1, SPIRITS[p.kind].skill.cost + (p.skillCostMod || 0));
+    if (cur > 1) p.skillCostMod = (p.skillCostMod || 0) - 1;
+    else p.skillPower = (p.skillPower || 0) + 2;
+    item.sold = true;
+  }
+  S.cue = "ui";
+  save(); present();
+}
+function leaveShop() {
+  const q = S.run.queuedBattle;
+  S.run.shop = null;
+  S.run.queuedBattle = null;
+  if (q) startBattle(q);
+  else advance(true);
+}
+function restHeal() {
+  for (const p of S.run.party) {
+    const n = Math.max(6, Math.round(p.maxHp * 0.35));
+    p.hp = Math.min(p.maxHp, p.hp + n);
+  }
+  advance(true);
+}
+function restTrain(uid) {
+  const p = S.run.party.find((x) => x.uid === uid);
+  if (!p) return;
+  p.atkMod = (p.atkMod || 0) + 1;
+  advance(true);
+}
+
+function openShrine() {
+  if (!S.run.shrine) {
+    const pool = ["oldlantern", "well", "gamble", "purse", "rain"].filter((id) => !(S.run.seen || []).includes(id));
+    const id = pool.length ? pool[Math.floor(rng() * pool.length)] : "purse";
+    S.run.seen = S.run.seen || [];
+    S.run.seen.push(id);
+    S.run.shrine = { id };
+  }
+  S.run.shrineResult = null;
+  S.run.scene = "shrine";
+  S.run.pickedAlly = S.run.party[0].uid;
+  save(); present();
+}
+function gainRelicRandom() {
+  const pool = Object.keys(RELICS).filter((id) => !S.run.relics.includes(id));
+  if (!pool.length) return null;
+  const id = pool[Math.floor(rng() * pool.length)];
+  S.run.relics.push(id);
+  return RELICS[id].name;
+}
+function shrineChoice(key) {
+  const id = S.run.shrine.id;
+  let text = "";
+  if (id === "oldlantern" && key === "take") {
+    const b = S.run.party[0];
+    if (b.hp <= 8) return;
+    b.hp -= 8;
+    const name = gainRelicRandom();
+    text = name ? (name + "を手に入れた。灯持ちは8のダメージ。") : "遺物は残っていなかった。灯持ちは8のダメージ。金18をもらった。";
+    if (!name) S.run.gold += 18;
+  } else if (id === "well" && key === "drink") {
+    const p = S.run.party.find((x) => x.uid === S.run.pickedAlly) || S.run.party[0];
+    p.hp = p.maxHp;
+    p.atkMod = (p.atkMod || 0) - 2;
+    text = SPIRITS[p.kind].name + "は満タンまで癒えた。この夜、攻撃-2。";
+  } else if (id === "gamble" && key === "bet") {
+    if (S.run.gold < 20) return;
+    S.run.gold -= 20;
+    if (rng() < 0.5) {
+      const name = gainRelicRandom();
+      if (name) text = "当たり。" + name + "を手に入れた。";
+      else { S.run.gold += 18; text = "遺物は品切れで、金18が戻った。"; }
+    } else {
+      S.run.gold += 10;
+      text = "外れ。金10だけ戻った。";
+    }
+  } else if (id === "purse" && key === "gold") {
+    S.run.gold += 15;
+    text = "金15を受け取った。";
+  } else if (id === "purse" && key === "heal") {
+    for (const p of S.run.party) p.hp = Math.min(p.maxHp, p.hp + 4);
+    text = "全員が4回復した。";
+  } else if (id === "rain" && key === "take") {
+    for (const p of S.run.party) p.hp = Math.max(0, p.hp - 3);
+    S.run.lanternBonus = (S.run.lanternBonus || 0) + 2;
+    text = "全員が3のダメージ。この夜、戦い開始時の灯+2。";
+  } else {
+    text = "何もせず、先へ進んだ。";
+  }
+  S.run.shrineResult = text;
+  save(); present();
+}
+function shrineContinue() {
+  const dead = S.run.party.every((p) => p.hp <= 0);
+  S.run.shrine = null;
+  S.run.shrineResult = null;
+  if (dead) finishRun("lose");
+  else advance(true);
+}
+
+function availableCompanions() {
+  const list = ["fox", "sparrow"];
+  if (S.meta.unlocks.tanuki) list.push("tanuki");
+  if (S.meta.unlocks.archer) list.push("archer");
+  return list;
+}
+function newRun() {
+  const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+  S.screen = "play";
+  S.modal = null;
+  S.run = {
+    seed, rngState: seed || 1,
+    night: (S.meta.wins || 0) + 1,
+    gold: 8, node: 0, party: null, companions: [],
+    relics: [], seen: [], lanternBonus: 0,
+    kills: 0, nodesCleared: 0, started: false, finished: false,
+    scene: "party", battle: null, route: null, queuedBattle: null,
+    shop: null, shrine: null, shrineResult: null,
+    rewards: null, rewardIndex: null, pickedAlly: null,
+    lastGold: 0, notice: null, outcome: null, score: 0, embersGained: 0
+  };
+  S.battle = null;
+  S.run.route = buildRoute();
+  const avail = availableCompanions();
+  if (avail.length === 2) S.run.companions = avail.slice();
+  save();
+  present();
+}
+function toggleCompanion(kind) {
+  if (!availableCompanions().includes(kind)) return;
+  const c = S.run.companions;
+  const i = c.indexOf(kind);
+  if (i >= 0) c.splice(i, 1);
+  else if (c.length >= 2) return;
+  else c.push(kind);
+  save(); present();
+}
+function confirmParty() {
+  if (!S.run || S.run.companions.length !== 2) return;
+  const mk = (kind, uid) => {
+    const sp = SPIRITS[kind];
+    let maxHp = sp.hp;
+    if (kind === "bearer") maxHp += (S.meta.unlocks.bearerHp || 0) * 4;
+    return { uid, kind, hp: maxHp, maxHp, atkMod: 0, skillCostMod: 0, skillPower: 0 };
+  };
+  S.run.party = [mk("bearer", "p0"), mk(S.run.companions[0], "p1"), mk(S.run.companions[1], "p2")];
+  if (S.meta.unlocks.relicEdge) S.run.relics.push("edge");
+  if (S.meta.unlocks.relicHeart) S.run.relics.push("heart");
+  if (!S.run.started) { S.run.started = true; S.meta.runs += 1; }
+  S.run.node = 0;
+  enterNode();
+}
+function cancelParty() {
+  S.run = null;
+  S.battle = null;
+  S.screen = "title";
+  save(); present();
+}
+function goTitle() {
+  S.screen = "title";
+  S.modal = null;
+  present();
+}
+function openMeta() { S.screen = "meta"; S.modal = null; present(); }
+function buyUnlock(id) {
+  const u = UNLOCKS.find((x) => x.id === id);
+  if (!u || S.meta.embers < u.cost) return;
+  if (id === "bearerHp") {
+    if ((S.meta.unlocks.bearerHp || 0) >= 2) return;
+    S.meta.unlocks.bearerHp += 1;
+  } else {
+    if (S.meta.unlocks[id]) return;
+    S.meta.unlocks[id] = true;
+  }
+  S.meta.embers -= u.cost;
+  S.cue = "ui";
+  save(); present();
+}
+function wipeSave() {
+  ask("残灯も解放も最高得点も消します。よいですか？", "消す", () => {
+    S.meta = defaultMeta();
+    S.run = null;
+    S.battle = null;
+    S.screen = "title";
+    S.modal = null;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    save();
+    present();
+  });
+}
+function toggleMute() {
+  S.meta.mute = !S.meta.mute;
+  save(); present();
+}
+function ask(text, yes, fn) {
+  S.modal = { type:"confirm", text, yes: yes || "進む", no:"戻る", fn };
+  present();
+}
+function confirmModalYes() {
+  const fn = S.modal && S.modal.fn;
+  S.modal = null;
+  if (fn) fn();
+  else present();
+}
+function closeModal() { S.modal = null; present(); }
+function openHelp() { S.modal = { type:"help" }; present(); }
+
+function enemySummary(fight, layout) {
+  const lay = FIGHTS[fight].layouts[layout || 0];
+  const names = {};
+  for (const e of lay.enemies) {
+    const n = ENEMIES[e.kind].name;
+    names[n] = (names[n] || 0) + 1;
+  }
+  return Object.entries(names).map(([n, c]) => c > 1 ? n + "×" + c : n).join("、");
+}
+function atkOf(p) {
+  return Math.max(1, SPIRITS[p.kind].atk + (p.atkMod || 0) + (hasRelic("edge") ? 1 : 0));
+}
+function partyBars() {
+  if (!S.run || !S.run.party) return "";
+  return `<div class="hpchips">${S.run.party.map((p) => {
+    const pct = Math.max(0, Math.round(100 * p.hp / p.maxHp));
+    return `<div class="chip ${p.hp <= 0 ? "dead" : ""}"><b>${esc(SPIRITS[p.kind].name)}</b><small>${p.hp}/${p.maxHp}　攻${atkOf(p)}</small><div class="barwrap"><i style="width:${pct}%"></i></div></div>`;
+  }).join("")}</div>`;
+}
+function relicChips() {
+  if (!S.run || !S.run.relics.length) return "";
+  return `<div class="relics">${S.run.relics.map((id) => `<span>${esc(RELICS[id].name)}</span>`).join("")}</div>`;
+}
+function dots() {
+  if (!S.run || !S.run.route) return "";
+  return `<div class="dots" aria-hidden="true">${S.run.route.map((_, i) => `<i class="${i < S.run.node ? "done" : i === S.run.node ? "now" : ""}"></i>`).join("")}</div>`;
+}
+function icon(kind) {
+  const p = {
+    bearer: '<circle cx="16" cy="13" r="6" fill="#ffe39a"/><rect x="14" y="19" width="4" height="7" rx="1" fill="#e0a84a"/><path d="M11 8h10" stroke="#ffe39a" stroke-width="2"/>',
+    fox: '<path d="M8 14 L11 7 L14 13" fill="#ffd2b0"/><path d="M24 14 L21 7 L18 13" fill="#ffd2b0"/><circle cx="16" cy="17" r="7" fill="#ffd7b8"/><circle cx="13" cy="16" r="1.2" fill="#3a2418"/><circle cx="19" cy="16" r="1.2" fill="#3a2418"/>',
+    sparrow: '<path d="M6 18 L16 8 L26 18 L16 15 Z" fill="#d9fff6"/><circle cx="16" cy="16" r="2" fill="#08382f"/>',
+    tanuki: '<circle cx="16" cy="15" r="7" fill="#f0d2a4"/><ellipse cx="16" cy="24" rx="5" ry="3" fill="#8a5a32"/><circle cx="13" cy="15" r="1.1" fill="#3a2418"/><circle cx="19" cy="15" r="1.1" fill="#3a2418"/>',
+    archer: '<path d="M10 6 Q18 16 10 26" fill="none" stroke="#e7f0ff" stroke-width="2"/><path d="M10 16 H24" stroke="#e7f0ff" stroke-width="2"/><path d="M22 13 L26 16 L22 19" fill="#e7f0ff"/>',
+    rat: '<ellipse cx="16" cy="18" rx="7" ry="5" fill="#ffd0d6"/><circle cx="11" cy="12" r="2" fill="#ffd0d6"/><circle cx="18" cy="11" r="2" fill="#ffd0d6"/><path d="M22 18 Q28 14 26 22" stroke="#ffd0d6" fill="none" stroke-width="2"/>',
+    umbrella: '<path d="M7 14 Q16 4 25 14 Z" fill="#e6d4ff"/><path d="M16 14 V26" stroke="#e6d4ff" stroke-width="2"/>',
+    lamp: '<circle cx="16" cy="16" r="6" fill="none" stroke="#ffe39a" stroke-width="2"/><path d="M16 6 V9 M16 23 V26 M6 16 H9 M23 16 H26" stroke="#ffe39a" stroke-width="2"/>',
+    wisp: '<path d="M16 5 C12 12 10 14 10 19 a6 6 0 0 0 12 0 c0-5-2-7-6-14z" fill="#ffb088"/>',
+    warden: '<path d="M16 5 L26 9 V16 C26 22 16 27 16 27 C16 27 6 22 6 16 V9 Z" fill="#c5d7ff"/>',
+    boss: '<path d="M24 16 a8 8 0 1 1 -8-8 a5 5 0 0 0 8 8z" fill="#ffe39a"/>'
+  };
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${p[kind] || ""}</svg>`;
+}
+
+function renderTitle() {
+  const cont = S.run && !S.run.finished;
+  return `<div class="scene"><div class="grow stack" data-scroll>
+    <h1>灯陣</h1>
+    <p class="lead">三人で進む、夜のターン制。敵の次の一手を見てから、好きなだけ考えて動かす。</p>
+    <p class="muted">制限時間はない。赤いマスは攻撃、青いマスは敵の移動、緑のマスは自分の移動。灯を使って技を出す。</p>
+    <p class="muted">最高 ${S.meta.bestScore || 0} 点　残灯 ${S.meta.embers || 0}　勝った夜 ${S.meta.wins || 0}</p>
+  </div>
+  <div class="stack">
+    <button class="primary" data-act="new-run">夜をはじめる</button>
+    ${cont ? `<button data-act="continue">つづきから</button>` : ""}
+    <div class="grid-2">
+      <button data-act="meta">灯屋</button>
+      <button data-act="help">遊び方</button>
+    </div>
+  </div></div>`;
+}
+function renderMeta() {
+  return `<div class="scene"><div class="row"><button data-act="title">戻る</button><h2>灯屋</h2><span class="pill">残灯 ${S.meta.embers}</span></div>
+  <div class="grow stack pick-list" data-scroll>
+    <p class="muted">残灯は、夜が終わると手に入る。ここで迎えた仲間と遺物は、次の夜から連れていける。</p>
+    ${UNLOCKS.map((u) => {
+      const owned = u.id === "bearerHp" ? (S.meta.unlocks.bearerHp || 0) : (S.meta.unlocks[u.id] ? 1 : 0);
+      const max = u.max || 1;
+      const done = owned >= max;
+      return `<button class="card" data-act="unlock" data-id="${u.id}" ${done || S.meta.embers < u.cost ? "disabled" : ""}>
+        <b>${esc(u.name)}${done ? "　入手済み" : "　" + u.cost}</b>
+        <small>${esc(u.text)}${u.max ? "（" + owned + "/" + max + "）" : ""}</small>
+      </button>`;
+    }).join("")}
+    <button data-act="mute">${S.meta.mute ? "音をオンにする" : "音をオフにする"}</button>
+    <button data-act="wipe">記録を消す</button>
+  </div></div>`;
+}
+function renderParty() {
+  const avail = availableCompanions();
+  const locked = ["tanuki", "archer"].filter((k) => !avail.includes(k));
+  const night = S.run.night;
+  return `<div class="scene">
+    <div class="row"><button data-act="cancel-party">戻る</button><h2>第${night}夜の仲間</h2></div>
+    <div class="grow stack pick-list" data-scroll>
+      ${night > 1 ? `<p class="notice">敵の体力と攻撃が上がっている。</p>` : ""}
+      <p class="muted">灯持ちは必ず行く。連れていく二人を選ぶ。</p>
+      <div class="spirit on"><b>灯持ち　固定</b><small>体力${SPIRITS.bearer.hp + (S.meta.unlocks.bearerHp||0)*4}　移動${SPIRITS.bearer.move}　攻撃${SPIRITS.bearer.atk + (S.meta.unlocks.relicEdge?1:0)}　防御${SPIRITS.bearer.guard}<br>${esc(SPIRITS.bearer.skill.name)}（灯${SPIRITS.bearer.skill.cost}） ${esc(SPIRITS.bearer.skill.text)}</small></div>
+      ${avail.map((k) => {
+        const sp = SPIRITS[k];
+        const on = S.run.companions.includes(k);
+        return `<button class="spirit ${on ? "on" : ""}" data-act="pick" data-kind="${k}">
+          <b>${on ? "選んでいる　" : ""}${esc(sp.name)}</b>
+          <small>体力${sp.hp}　移動${sp.move}　攻撃${sp.atk}　防御${sp.guard}<br>${esc(sp.blurb)}<br>${esc(sp.skill.name)}（灯${sp.skill.cost}） ${esc(sp.skill.text)}</small>
+        </button>`;
+      }).join("")}
+      ${locked.map((k) => `<div class="spirit"><b>${esc(SPIRITS[k].name)}</b><small>灯屋で迎えられる。${esc(SPIRITS[k].blurb)}</small></div>`).join("")}
+    </div>
+    <button class="primary" data-act="confirm-party" ${S.run.companions.length === 2 ? "" : "disabled"}>この三人ではじめる（${S.run.companions.length}/2）</button>
+  </div>`;
+}
+function renderChoice() {
+  const node = S.run.route[S.run.node];
+  return `<div class="scene">
+    <div class="topbar"><b>第${S.run.night}夜</b>${dots()}<span class="pill">金 ${S.run.gold}</span></div>
+    ${partyBars()}
+    ${relicChips()}
+    ${S.run.notice ? `<p class="notice">${esc(S.run.notice)}</p>` : ""}
+    <h2>次を選ぶ</h2>
+    <div class="grow stack pick-list" data-scroll>
+      ${node.options.map((opt, i) => {
+        const extra = opt.fight ? enemySummary(opt.fight, opt.layout) : "";
+        return `<button class="choice" data-act="fork" data-i="${i}"><b>${esc(opt.title)}</b><small>${esc(opt.text)}${extra ? "<br>" + esc(extra) : ""}</small></button>`;
+      }).join("")}
+    </div>
+    <button data-act="menu">メニュー</button>
+  </div>`;
+}
+function renderReward() {
+  return `<div class="scene">
+    <h2>勝った</h2>
+    <p class="lead">金+${S.run.lastGold}（所持 ${S.run.gold}）</p>
+    ${partyBars()}
+    <p class="muted">一つを選ぶ。選んだカードをもう一度タップすると決まる。</p>
+    <div class="grow stack pick-list" data-scroll>
+      ${S.run.rewards.map((r, i) => `<button class="reward ${S.run.rewardIndex === i ? "on" : ""}" data-act="reward" data-i="${i}"><b>${esc(rewardText(r).split("。")[0])}</b><small>${S.run.rewardIndex === i ? "もう一度タップで決める。 " : ""}${esc(rewardText(r))}</small></button>`).join("")}
+    </div>
+  </div>`;
+}
+function renderShop() {
+  return `<div class="scene">
+    <div class="topbar"><h2>夜市</h2><span class="pill">金 ${S.run.gold}</span></div>
+    <div class="hpchips">${S.run.party.map((p) => `<button class="chip ${S.run.pickedAlly === p.uid ? "on" : ""}" data-act="ally" data-uid="${p.uid}"><b>${esc(SPIRITS[p.kind].name)}</b><small>${p.hp}/${p.maxHp}</small></button>`).join("")}</div>
+    <div class="grow stack pick-list" data-scroll>
+      ${S.run.shop.map((item, i) => `<button class="shop-item" data-act="buy" data-i="${i}" ${item.sold || S.run.gold < item.cost ? "disabled" : ""}><b>${item.sold ? "売約" : item.cost + "金"}</b><small>${esc(item.text)}</small></button>`).join("")}
+    </div>
+    <button class="primary" data-act="leave-shop">${S.run.queuedBattle ? "店を出て戦う" : "店を出る"}</button>
+  </div>`;
+}
+function renderRest() {
+  return `<div class="scene">
+    <h2>休息</h2>
+    ${partyBars()}
+    <div class="grow stack" data-scroll>
+      <button class="choice" data-act="rest-heal"><b>癒やす</b><small>各自、最大体力のおよそ三分の一（最低6）。倒れた味方も戻る。</small></button>
+      <p class="muted">鍛える味方を選ぶ。</p>
+      ${S.run.party.map((p) => `<button class="choice ${S.run.pickedAlly === p.uid ? "on" : ""}" data-act="rest-pick" data-uid="${p.uid}"><b>${esc(SPIRITS[p.kind].name)}を鍛える</b><small>攻撃+1（いま ${atkOf(p)}）</small></button>`).join("")}
+    </div>
+    <button class="primary" data-act="rest-train" ${S.run.pickedAlly ? "" : "disabled"}>この味方を鍛えて先へ</button>
+  </div>`;
+}
+function shrineView() {
+  const id = S.run.shrine.id;
+  if (S.run.shrineResult) {
+    return `<div class="scene"><h2>祠</h2><p class="lead">${esc(S.run.shrineResult)}</p>${partyBars()}<button class="primary" data-act="shrine-next">先へ</button></div>`;
+  }
+  const blocks = {
+    oldlantern: {
+      title:"古い灯籠",
+      text:"灯持ちが8のダメージを受ける代わりに、遺物が手に入る。遺物が無いときは金18。",
+      buttons: `<button class="primary" data-act="shrine" data-key="take" ${S.run.party[0].hp <= 8 ? "disabled" : ""}>灯を分ける</button><button data-act="shrine" data-key="leave">立ち去る</button>`
+    },
+    well: {
+      title:"枯れ井戸",
+      text:"飲むと満タンまで癒えるが、この夜のあいだ攻撃が2下がる。",
+      buttons: S.run.party.map((p) => `<button class="choice ${S.run.pickedAlly === p.uid ? "on" : ""}" data-act="ally" data-uid="${p.uid}"><b>${esc(SPIRITS[p.kind].name)}が飲む</b><small>体力 ${p.hp}/${p.maxHp}</small></button>`).join("") + `<button class="primary" data-act="shrine" data-key="drink">飲む</button><button data-act="shrine" data-key="leave">飲まない</button>`
+    },
+    gamble: {
+      title:"賭けの行商",
+      text:"20金を払う。半分の確率で遺物、外れなら10金だけ戻る。",
+      buttons: `<button class="primary" data-act="shrine" data-key="bet" ${S.run.gold < 20 ? "disabled" : ""}>20金を賭ける</button><button data-act="shrine" data-key="leave">やめておく</button>`
+    },
+    purse: {
+      title:"路銀",
+      text:"金15をもらうか、全員を4回復する。",
+      buttons: `<button class="primary" data-act="shrine" data-key="gold">金15</button><button data-act="shrine" data-key="heal">全員を4回復</button>`
+    },
+    rain: {
+      title:"通り雨",
+      text:"全員が3のダメージを受ける。代わりに、この夜の戦い開始時の灯が2増える。",
+      buttons: `<button class="primary" data-act="shrine" data-key="take">濡れる</button><button data-act="shrine" data-key="leave">避ける</button>`
+    }
+  };
+  const b = blocks[id];
+  return `<div class="scene"><h2>${esc(b.title)}</h2><p class="lead">${esc(b.text)}</p><div class="grow stack" data-scroll>${b.buttons}</div></div>`;
+}
+function renderEnd() {
+  const o = S.run.outcome;
+  const title = o === "win" ? "夜が明けた" : o === "abandon" ? "夜を捨てた" : "灯が消えた";
+  const line = o === "win" ? "月は沈み、灯は残った。" : o === "abandon" ? "灯を伏せて、引き返した。" : "灯が尽きて、夜に飲まれた。";
+  return `<div class="scene"><div class="grow stack" data-scroll>
+    <h1 style="font-size:32px">${title}</h1>
+    <p class="lead">${line}</p>
+    <p>得点 <b>${S.run.score}</b>（最高 ${S.meta.bestScore}）</p>
+    <p>残灯 +${S.run.embersGained}（所持 ${S.meta.embers}）</p>
+    <p class="muted">第${S.run.night}夜　倒した敵 ${S.run.kills}　進んだ段 ${S.run.nodesCleared}　金 ${S.run.gold}</p>
+    ${S.run.party ? partyBars() : ""}
+    ${relicChips()}
+    ${S.meta.wins > 0 ? `<p class="muted">次の夜は、敵が少し強くなる。灯屋で仲間を迎えられる。</p>` : `<p class="muted">残灯は灯屋で、新しい仲間と交換できる。</p>`}
+  </div>
+  <div class="stack">
+    <button class="primary" data-act="new-run">もう一度</button>
+    <div class="grid-2"><button data-act="meta">灯屋</button><button data-act="title">タイトル</button></div>
+  </div></div>`;
+}
+
+function threatened() {
+  const set = new Set();
+  for (const e of living("enemy")) for (const t of (e.intent && e.intent.tiles) || []) set.add(t.x + "," + t.y);
+  return set;
+}
+function previewText() {
+  const losses = previewLosses();
+  if (!losses || !S.run) return { cls:"", text:"このままなら、の予測ができない。" };
+  const bits = [];
+  let cls = "safe";
+  for (const p of S.run.party) {
+    const u = S.battle.units.find((x) => x.uid === p.uid);
+    if (!u) continue;
+    const loss = losses[p.uid] || 0;
+    if (loss <= 0) bits.push(u.name + "無事");
+    else {
+      const die = loss >= u.hp;
+      bits.push(u.name + " -" + loss + (die ? " 危" : ""));
+      cls = die ? "deadly" : (cls === "deadly" ? "deadly" : "warn");
+    }
+  }
+  return { cls, text:"このままなら　" + bits.join("　") };
+}
+function infoText() {
+  const sel = selected();
+  if (S.mode === "aim") return "攻撃する敵をタップ。";
+  if (S.mode === "aim-skill" && sel && sel.kind === "bearer") return "灯刃の相手をタップ。";
+  if (S.mode === "aim-skill" && sel && sel.kind === "sparrow") return "急襲する敵をタップ。隣が複数なら、着地も選ぶ。";
+  if (S.mode === "aim-land") return "着地する青いマスをタップ。";
+  if (S.mode === "aim-trap") return "罠を置く隣のマスをタップ。";
+  if (S.mode === "aim-dir") return "矢を飛ばす方向を選ぶ。";
+  if (S.inspect) {
+    const u = byId(S.inspect);
+    if (u && u.side === "enemy" && u.intent) return u.name + "：" + u.intent.label;
+    if (u && u.side === "ally") return u.name + "　体力" + u.hp + "/" + u.maxHp + (u.block ? "　盾" + u.block : "") + (u.dodge ? "　回避" : "");
+  }
+  if (sel) {
+    const sp = spirit(sel);
+    const hint = (S.battle.log && S.battle.log.length) ? S.battle.log[S.battle.log.length - 1] : (sel.moved ? "移動は済み。行動を選ぶ。" : "緑のマスへ動ける。");
+    return sel.name + "　移動" + sel.move + "　" + sp.skill.name + "は灯" + skillCost(sel) + "。 " + hint;
+  }
+  return (S.battle.log && S.battle.log.length) ? S.battle.log[S.battle.log.length - 1] : "味方を選ぶ。";
+}
+function renderBattle() {
+  const b = S.battle;
+  const threat = threatened();
+  const dests = new Set();
+  for (const e of living("enemy")) {
+    if (e.intent && e.intent.kind === "move" && inb(e.intent.x, e.intent.y)) dests.add(e.intent.x + "," + e.intent.y);
+  }
+  const sel = selected();
+  const moves = sel && !sel.moved && S.mode === "idle" ? new Set(reachTiles(sel).map((t) => t.x + "," + t.y)) : new Set();
+  let lands = new Set();
+  if (S.mode === "aim-land" && sel && S.aimEnemy) {
+    const enemy = byId(S.aimEnemy);
+    if (enemy) lands = new Set(diveLands(sel, enemy).map((t) => t.x + "," + t.y));
+  }
+  if (S.mode === "aim-trap" && sel) {
+    neigh(sel.x, sel.y).forEach(([x, y]) => {
+      if (!rubble(x, y) && !occupied(x, y) && !b.traps.some((t) => t.x === x && t.y === y)) lands.add(x + "," + y);
+    });
+  }
+  let cells = "";
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const k = x + "," + y;
+    const cls = ["cell"];
+    if (tile("lanterns", x, y)) cls.push("lantern");
+    if (tile("hazards", x, y)) cls.push("hazard");
+    if (rubble(x, y)) cls.push("rubble");
+    if (threat.has(k)) cls.push("threat");
+    if (dests.has(k)) cls.push("dest");
+    if (moves.has(k)) cls.push("can");
+    if (lands.has(k)) cls.push("land");
+    let mark = "";
+    if (tile("lanterns", x, y)) mark = "灯";
+    else if (tile("hazards", x, y)) mark = "3";
+    else if (rubble(x, y)) mark = "岩";
+    if (b.traps.some((t) => t.x === x && t.y === y)) mark = "釜";
+    cells += `<button class="${cls.join(" ")}" data-act="cell" data-x="${x}" data-y="${y}"><span class="mark">${mark}</span></button>`;
+  }
+  const units = b.units.map((u) => {
+    const bg = u.side === "ally" ? spirit(u).color : ENEMY_COLOR[u.kind];
+    let badge = "";
+    if ((S.mode === "aim" || S.mode === "aim-skill") && sel && u.side === "enemy" && u.hp > 0) {
+      const list = S.mode === "aim" ? attackTargets(sel) : (sel.kind === "bearer" ? living("enemy").filter((e) => dist(sel, e) === 1) : living("enemy").filter((e) => diveLands(sel, e).length));
+      if (list.some((e) => e.uid === u.uid)) {
+        const d = S.mode === "aim" ? basicDamage(sel, u) : (sel.kind === "bearer" ? 8 + (sel.skillPower || 0) + edge() + (u.openCore ? 4 : 0) : 6 + (sel.skillPower || 0) + edge() + (backstab(sel, u) ? 3 : 0) + (u.openCore ? 4 : 0));
+        badge = `<i class="dmgprev">${d}</i>`;
+      }
+    }
+    const cls = ["unit", u.side, u.hp <= 0 ? "dead" : "", sel && sel.uid === u.uid ? "sel" : "", S.inspect === u.uid ? "inspect" : "", u.openCore && u.hp > 0 ? "core" : ""].filter(Boolean).join(" ");
+    const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
+    return `<button class="${cls}" id="u-${u.uid}" data-act="unit" data-uid="${u.uid}" style="--x:${u.x};--y:${u.y}">
+      <span class="token" style="background:${bg}">${icon(u.kind)}
+        ${u.block > 0 ? `<i class="blk">${u.block}</i>` : ""}${badge}
+        <span class="hp">${Math.max(0, u.hp)}</span>
+        <i class="bar" style="width:${pct}%"></i>
+      </span>
+    </button>`;
+  }).join("");
+  const prev = previewText();
+  const intents = living("enemy").map((e) => `<button data-act="unit" data-uid="${e.uid}" class="${S.inspect === e.uid ? "on" : ""}"><b>${esc(e.name)}${e.openCore ? " 核" : ""}${e.charge ? " 光" : ""}${e.warded ? " 庇" : ""}</b><small>${esc(e.intent ? e.intent.label : "")}</small></button>`).join("");
+  const chips = S.run.party.map((p) => {
+    const u = b.units.find((x) => x.uid === p.uid && x.hp > 0);
+    if (!u) return `<button class="chip dead" disabled><b>${esc(SPIRITS[p.kind].name)}</b><small>倒れ</small></button>`;
+    return `<button class="chip ${sel && sel.uid === u.uid ? "on" : ""} ${u.acted ? "done" : ""}" data-act="unit" data-uid="${u.uid}"><b>${esc(u.name)}${u.acted ? " 済" : ""}</b><small>${u.hp}/${u.maxHp}${u.block ? " 盾" + u.block : ""}${u.dodge ? " 回避" : ""}</small></button>`;
+  }).join("");
+  let actions = "";
+  if (!sel || S.mode === "idle") {
+    const atkOk = sel && attackTargets(sel).length;
+    const skOk = sel && skillReady(sel);
+    const sp = sel ? spirit(sel) : null;
+    actions = `
+      <button class="act" data-act="attack" ${atkOk ? "" : "disabled"}><b>攻撃</b><small>${sel ? basicLabel(sel) : "味方を選ぶ"}</small></button>
+      <button class="act" data-act="guard" ${sel ? "" : "disabled"}><b>防御</b><small>${sel ? "盾" + guardAmount(sel) + (sel.kind === "fox" ? " 隣+3" : sel.kind === "sparrow" ? " 回避" : "") : ""}</small></button>
+      <button class="act" data-act="skill" ${skOk ? "" : "disabled"}><b>${sp ? esc(sp.skill.name) : "技"}</b><small>${sel ? "灯" + skillCost(sel) : ""}</small></button>
+      <button class="act" data-act="wait" ${sel ? "" : "disabled"}><b>${sel && sel.moved ? "終わる" : "待機"}</b><small>${sel && sel.moved ? "行動しない" : "灯+1 盾3"}</small></button>
+      <button class="act" data-act="undo" ${S.undo.length ? "" : "disabled"}>一手戻す</button>
+      <button class="act primary" data-act="end-turn">敵の番へ</button>`;
+  } else if (S.mode === "aim-dir" && sel) {
+    const dirs = [{ dx:0, dy:-1, name:"上" }, { dx:0, dy:1, name:"下" }, { dx:-1, dy:0, name:"左" }, { dx:1, dy:0, name:"右" }];
+    actions = dirs.map((d) => {
+      const n = rayEnemies(sel, d.dx, d.dy).length;
+      return `<button class="act" data-act="dir" data-dx="${d.dx}" data-dy="${d.dy}" ${n ? "" : "disabled"}><b>${d.name}</b><small>${n ? n + "体" : "敵なし"}</small></button>`;
+    }).join("") + `<button class="act wide" data-act="cancel">キャンセル</button>`;
+  } else {
+    actions = `<button class="act wide" data-act="cancel">キャンセル</button>`;
+  }
+  const tip = document.body.dataset.orient !== "landscape" && b.fight === "easy" && b.round === 1 && !b.tipHidden
+    ? `<button data-act="tip" class="ghost wide" style="min-height:44px;font-size:13px">赤いマスは攻撃。数字はこのままの被害。閉じる</button>`
+    : "";
+  if (S.lock) {
+    actions = `<button class="act wide primary" data-act="skip">${b.ending ? "決着" : "演出をスキップ"}</button>`;
+  }
+  return `<div class="battle">
+    <div class="topbar"><b>第${S.run.night}夜 ${esc(b.name)}</b><span class="pill">第${b.round}回合　灯 ${b.lantern}</span><button data-act="menu" style="min-height:44px">メニュー</button></div>
+    <div class="preview ${prev.cls}"><p>${esc(prev.text)}</p></div>
+    <div class="intents" data-scroll>${intents}</div>
+    <div class="board-slot"><div class="board">${cells}<div class="units">${units}</div></div></div>
+    <div class="side">
+      <div class="info"><p>${esc(infoText())}</p></div>
+      <div class="allies">${chips}</div>
+      <div class="actions">${tip}${actions}</div>
+    </div>
+  </div>`;
+}
+function basicLabel(unit) {
+  const ts = attackTargets(unit);
+  if (!ts.length) return unit.moved ? "届かない" : "移動して近づく";
+  const ds = ts.map((t) => basicDamage(unit, t));
+  const min = Math.min.apply(null, ds), max = Math.max.apply(null, ds);
+  return min === max ? String(min) : min + "〜" + max;
+}
+function helpModal() {
+  return `<div class="modal-back"><div class="modal" data-scroll data-modal>
+    <h2>遊び方</h2>
+    <ol>
+      <li>敵は次の行動を先に示す。赤いマスは攻撃、青いマスは敵の移動先。制限時間はない。</li>
+      <li>味方をひとり選び、緑のマスへ動いてから、攻撃・防御・技のどれか一つ。順番は自由。</li>
+      <li>技は灯を使う。待機するか、灯のマスで回合を終えると灯が増える。灯は戦いが終わると戻る。</li>
+      <li>防御の盾は、すぐ次の敵の攻撃と、赤い床のダメージを防ぐ。回合が終わると消える。回避は敵の攻撃を一度だけかわす。</li>
+      <li>敵を倒すと、その敵の行動は消える。釜狸の押しで赤マスや罠に入れる。回燈はダメージを与えると光が散る。</li>
+      <li>「このままなら」の数字は、いま敵の番にしたときに受けるダメージだ。戦いの合間に休息、夜市、祠を選ぶ。</li>
+      <li>全滅するか、夜を捨てると終わり、残灯が残る。灯屋で新しい仲間を迎え、次の夜は少し強くなる。</li>
+    </ol>
+    <button class="primary wide" data-act="close-modal" style="width:100%">閉じる</button>
+  </div></div>`;
+}
+function confirmModal() {
+  return `<div class="modal-back"><div class="modal" data-modal>
+    <h2>確認</h2>
+    <p class="lead">${esc(S.modal.text)}</p>
+    <div class="grid-2" style="margin-top:12px">
+      <button data-act="modal-no">${esc(S.modal.no)}</button>
+      <button class="primary" data-act="modal-yes">${esc(S.modal.yes)}</button>
+    </div>
+  </div></div>`;
+}
+function menuModal() {
+  return `<div class="modal-back"><div class="modal" data-modal>
+    <h2>メニュー</h2>
+    <div class="stack">
+      <button data-act="help">遊び方</button>
+      <button data-act="mute">${S.meta.mute ? "音をオンにする" : "音をオフにする"}</button>
+      ${S.run && S.run.started && !S.run.finished ? `<button data-act="abandon">夜を捨てる</button>` : ""}
+      <button class="primary" data-act="close-modal">閉じる</button>
+    </div>
+  </div></div>`;
+}
+
+function view() {
+  let body = "";
+  if (S.screen === "title") body = renderTitle();
+  else if (S.screen === "meta") body = renderMeta();
+  else if (!S.run) body = renderTitle();
+  else if (S.run.scene === "party") body = renderParty();
+  else if (S.run.scene === "choice") body = renderChoice();
+  else if (S.run.scene === "battle" && S.battle) body = renderBattle();
+  else if (S.run.scene === "reward") body = renderReward();
+  else if (S.run.scene === "shop") body = renderShop();
+  else if (S.run.scene === "rest") body = renderRest();
+  else if (S.run.scene === "shrine" && S.run.shrine) body = shrineView();
+  else if (S.run.scene === "end") body = renderEnd();
+  else body = renderTitle();
+  let modal = "";
+  if (S.modal && S.modal.type === "help") modal = helpModal();
+  else if (S.modal && S.modal.type === "confirm") modal = confirmModal();
+  else if (S.modal && S.modal.type === "menu") modal = menuModal();
+  return body + modal;
+}
+function fitBoard() {
+  const board = document.querySelector(".board");
+  const slot = document.querySelector(".board-slot");
+  if (!board || !slot) return;
+  const r = slot.getBoundingClientRect();
+  const size = Math.floor(Math.min(r.width, r.height));
+  if (size < 80) return;
+  board.style.width = size + "px";
+  board.style.height = size + "px";
+  board.style.setProperty("--cell", (size / 5) + "px");
+}
+function spawnFloats() {
+  if (!S.floats.length) return;
+  for (const f of S.floats) {
+    const el = document.getElementById("u-" + f.uid);
+    if (!el) continue;
+    const s = document.createElement("span");
+    s.className = "float " + f.kind;
+    s.textContent = f.text;
+    el.appendChild(s);
+  }
+  if (S.floats.some((f) => f.kind === "dmg")) {
+    document.body.classList.remove("shake");
+    void document.body.offsetWidth;
+    document.body.classList.add("shake");
+  }
+}
+function armReap() {
+  if (S.reapTimer) clearTimeout(S.reapTimer);
+  S.reapTimer = 0;
+  if (!S.battle || S.preview) return;
+  if (!S.battle.units.some((u) => u.hp <= 0)) return;
+  S.reapTimer = setTimeout(() => {
+    if (!S.battle) return;
+    S.battle.units = S.battle.units.filter((u) => u.hp > 0);
+    present();
+  }, window.__FAST__ ? 0 : 360);
+}
+function render() {
+  syncOrient();
+  document.getElementById("app").innerHTML = view();
+  fitBoard();
+  requestAnimationFrame(fitBoard);
+  armReap();
+}
+function present() {
+  render();
+  spawnFloats();
+  playCue(S.cue);
+  S.cue = null;
+  S.floats = [];
+  if (S.battle) for (const u of S.battle.units) u.flash = false;
+}
+function syncOrient() {
+  document.body.dataset.orient = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+}
+
+function onClick(e) {
+  const t = e.target.closest("[data-act]");
+  if (!t) return;
+  if (t.disabled) return;
+  if (S.modal && !t.closest("[data-modal]") && t.dataset.act !== "help") return;
+  const act = t.dataset.act;
+  if (act === "new-run") return newRun();
+  if (act === "continue") { S.screen = "play"; S.modal = null; return present(); }
+  if (act === "title" || act === "cancel-party") {
+    if (act === "cancel-party") return cancelParty();
+    return goTitle();
+  }
+  if (act === "meta") return openMeta();
+  if (act === "help") return openHelp();
+  if (act === "close-modal" || act === "modal-no") return closeModal();
+  if (act === "modal-yes") return confirmModalYes();
+  if (act === "mute") return toggleMute();
+  if (act === "wipe") return wipeSave();
+  if (act === "unlock") return buyUnlock(t.dataset.id);
+  if (act === "pick") return toggleCompanion(t.dataset.kind);
+  if (act === "confirm-party") return confirmParty();
+  if (act === "fork") return chooseOption(Number(t.dataset.i));
+  if (act === "menu") { S.modal = { type:"menu" }; return present(); }
+  if (act === "abandon") return abandon();
+  if (act === "tip") { if (S.battle) S.battle.tipHidden = true; return present(); }
+  if (act === "undo") return undo();
+  if (act === "end-turn") return endTurn(false);
+  if (act === "skip") return skipAnim();
+  if (act === "cancel") return cancelAim();
+  if (act === "reward") return pickReward(Number(t.dataset.i));
+  if (act === "ally") { S.run.pickedAlly = t.dataset.uid; return present(); }
+  if (act === "rest-pick") { S.run.pickedAlly = t.dataset.uid; return present(); }
+  if (act === "buy") return buyItem(Number(t.dataset.i));
+  if (act === "leave-shop") return leaveShop();
+  if (act === "rest-heal") return ask("味方を癒やして先へ進みますか？", "癒やす", restHeal);
+  if (act === "rest-train") {
+    if (!S.run.pickedAlly) return;
+    return ask(memberName(S.run.pickedAlly) + "の攻撃を1上げて先へ進みますか？", "鍛える", () => restTrain(S.run.pickedAlly));
+  }
+  if (act === "shrine") {
+    const key = t.dataset.key;
+    if (key === "leave" || key === "gold" || key === "heal") return shrineChoice(key);
+    return ask("この選択で進みますか？", "決める", () => shrineChoice(key));
+  }
+  if (act === "shrine-next") return shrineContinue();
+  if (!S.battle || S.lock) return;
+  if (act === "unit") {
+    const u = byId(t.dataset.uid);
+    if (!u) return;
+    if (u.side === "ally") onAllyTap(u);
+    else onEnemyTap(u);
+    return;
+  }
+  if (act === "cell") return onCell(Number(t.dataset.x), Number(t.dataset.y));
+  const sel = selected();
+  if (!sel) return;
+  if (act === "attack") return beginAttack(sel);
+  if (act === "guard") return doGuard(sel);
+  if (act === "skill") return beginSkill(sel);
+  if (act === "wait") return doWait(sel);
+  if (act === "dir") return castVolley(sel, Number(t.dataset.dx), Number(t.dataset.dy));
+}
+function onAllyTap(u) {
+  if (u.hp <= 0) return;
+  const cur = selected();
+  if (u.acted) { S.inspect = u.uid; S.mode = "idle"; present(); return; }
+  if (cur && cur.uid !== u.uid && cur.moved && !cur.acted) return;
+  if (cur && cur.uid === u.uid && !cur.moved && S.mode === "idle") {
+    S.selectedUid = null; present(); return;
+  }
+  S.inspect = null;
+  S.selectedUid = u.uid;
+  S.mode = "idle";
+  S.aimEnemy = null;
+  present();
+}
+function onEnemyTap(u) {
+  const sel = selected();
+  if (S.mode === "aim" && sel) return doAttack(sel, u);
+  if (S.mode === "aim-skill" && sel && sel.kind === "bearer") return castBlade(sel, u);
+  if (S.mode === "aim-skill" && sel && sel.kind === "sparrow") return beginDiveLand(sel, u);
+  S.inspect = u.uid;
+  present();
+}
+function onCell(x, y) {
+  const sel = selected();
+  if (!sel) { S.inspect = null; present(); return; }
+  if (S.mode === "aim-land") {
+    const enemy = byId(S.aimEnemy);
+    return castDive(sel, enemy, x, y);
+  }
+  if (S.mode === "aim-trap") return castTrap(sel, x, y);
+  if (S.mode === "idle" && !sel.moved) return doMove(sel, x, y);
+}
+
+function resumeIfNeeded() {
+  if (!(S.run && S.run.scene === "battle" && S.battle)) return;
+  S.lock = false;
+  if (!living("ally").length) loseBattle();
+  else if (!living("enemy").length) winBattle();
+}
+
+function selfTest() {
+  const backup = localStorage.getItem(KEY);
+  const errors = [];
+  const check = (name, cond) => { if (!cond) errors.push(name); };
+  S.noSave = true;
+  try {
+    S.meta = defaultMeta();
+    newRun();
+    S.run.companions = ["fox", "sparrow"];
+    confirmParty();
+    check("battle-started", S.battle && living("ally").length === 3 && living("enemy").length >= 2);
+    check("lantern-start", S.battle.lantern === 2);
+    let bearer = living("ally").find((a) => a.kind === "bearer");
+    const before = bearer.x + "," + bearer.y;
+    const reach = reachTiles(bearer);
+    check("bearer-can-move", reach.length > 0);
+    doMove(bearer, reach[0].x, reach[0].y);
+    check("moved", bearer.x + "," + bearer.y !== before);
+    undo();
+    bearer = byId("p0");
+    check("undo", bearer.x + "," + bearer.y === before && !bearer.moved);
+    const snap = JSON.stringify(S.battle);
+    const prev = previewLosses();
+    check("preview-pure", JSON.stringify(S.battle) === snap && prev);
+    doGuard(bearer);
+    check("guard", bearer.block === SPIRITS.bearer.guard && bearer.acted);
+    undo();
+    bearer = byId("p0");
+    check("guard-undo", bearer.block === 0 && !bearer.acted);
+    bearer.dodge = 1;
+    const hp = bearer.hp;
+    deal(bearer, 4, { attack:true });
+    check("dodge", bearer.hp === hp && bearer.dodge === 0);
+    bearer.block = 3;
+    deal(bearer, 5, { attack:true });
+    check("block", bearer.hp === hp - 2 && bearer.block === 0);
+    S.battle.heartLeft = true;
+    bearer.hp = 4;
+    deal(bearer, 9, { attack:true });
+    check("heart", bearer.hp === 1 && S.battle.heartLeft === false);
+    const dummy = { uid:"z", side:"enemy", kind:"rat", name:"影鼠", x:0, y:0, hp:8, maxHp:8, block:0, dodge:0, intent:{ kind:"attack", tiles:[{x:1,y:1}], dmg:4 }, charge:0 };
+    S.battle.units.push(dummy);
+    deal(dummy, 8, { attack:true });
+    check("kill", dummy.hp === 0 && S.battle.kills >= 1);
+    const lamp = { uid:"lamp", side:"enemy", kind:"lamp", name:"回燈", x:1, y:1, hp:10, maxHp:10, block:0, dodge:0, charge:1, intent:{ kind:"attack", flash:true, tiles:[], dmg:5 } };
+    S.battle.units.push(lamp);
+    deal(lamp, 1, { attack:true });
+    check("lamp-break", lamp.charge === 0 && lamp.intent.kind === "wait");
+    const boss = living("enemy").find((e) => e.kind === "boss");
+    if (!boss) {
+      const made = { uid:"boss", side:"enemy", kind:"boss", name:"月喰い", x:2, y:1, hp:30, maxHp:30, block:0, dodge:0, openCore:true, stunned:false, intent:{ kind:"attack", tiles:[], dmg:1 }, pattern:0 };
+      S.battle.units.push(made);
+      deal(made, 2, { attack:true });
+      check("core-stun", made.stunned === true);
+    }
+    const fox = living("ally").find((a) => a.kind === "fox");
+    if (fox) {
+      fox.intercept = true;
+      fox.x = bearer.x + (bearer.x < 4 ? 1 : -1);
+      fox.y = bearer.y;
+      const foxHp = fox.hp;
+      const bHp = bearer.hp;
+      if (dist(fox, bearer) === 1) {
+        deal(bearer, 3, { attack:true });
+        check("intercept", bearer.hp === bHp && fox.hp === foxHp - 3 && !fox.intercept);
+      }
+    }
+  } catch (err) {
+    errors.push("threw:" + err.message);
+  } finally {
+    S.noSave = false;
+    S.token++;
+    S.lock = false;
+    S.modal = null;
+    if (backup) localStorage.setItem(KEY, backup);
+    else localStorage.removeItem(KEY);
+    load();
+    present();
+  }
+  return errors;
+}
+
+function boot() {
+  load();
+  syncOrient();
+  document.getElementById("app").addEventListener("click", onClick);
+  document.addEventListener("touchmove", (ev) => {
+    if (ev.target.closest("[data-scroll]")) return;
+    ev.preventDefault();
+  }, { passive:false });
+  document.addEventListener("gesturestart", (ev) => ev.preventDefault());
+  document.addEventListener("dblclick", (ev) => ev.preventDefault());
+  window.addEventListener("resize", () => {
+    const prev = document.body.dataset.orient;
+    syncOrient();
+    if (document.body.dataset.orient !== prev) present();
+    else fitBoard();
+  });
+  document.addEventListener("pointerdown", () => {
+    if (S.meta && !S.meta.mute) tone(1, 0.01, "sine", 0.0001);
+  }, { once:true });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && S.modal) closeModal();
+  });
+  present();
+  resumeIfNeeded();
+}
+
+window.TG = {
+  get S() { return S; },
+  newRun, toggleCompanion, confirmParty, chooseOption, applyOption,
+  doMove, doAttack, doGuard, doWait, undo, endTurn, skipAnim,
+  beginAttack, beginSkill, castBlade, castDive, castVolley, castTrap,
+  pickReward, confirmReward, buyItem, leaveShop, restHeal, restTrain, shrineChoice, shrineContinue,
+  buyUnlock, selfTest, enemySummary, previewLosses, basicDamage,
+  confirmModalYes, closeModal, openHelp, goTitle, openMeta,
+  reachTiles, attackTargets, diveLands, skillReady, skillCost,
+  living: (side) => living(side),
+  byId
+};
+
+boot();
+})();
+</script>
+</body>
+</html>

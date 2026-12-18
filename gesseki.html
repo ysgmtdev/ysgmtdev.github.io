@@ -1,0 +1,2879 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101624">
+<meta name="description" content="月席は、手がかりを読んで客の席を定めるパズルです。">
+<title>月席</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #e7ebf5;
+    --muted: #b7c0d4;
+    --gold: #e8c872;
+    --gold-2: #f6e7b6;
+    --bg: #101624;
+    --panel: #1a2233;
+    --line: rgba(232, 200, 114, 0.28);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(900px 420px at 100% -10%, rgba(232, 200, 114, 0.16), transparent 55%),
+      radial-gradient(700px 480px at -10% 110%, rgba(90, 120, 170, 0.18), transparent 50%),
+      var(--bg);
+  }
+  button, a { font-family: inherit; color: inherit; }
+  button {
+    border: 0;
+    background: #243049;
+    color: var(--ink);
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:active { filter: brightness(1.12); }
+  button:disabled { opacity: 0.38; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-left: calc(10px + env(safe-area-inset-left));
+    padding-right: calc(10px + env(safe-area-inset-right));
+    background: rgba(12, 16, 28, 0.92);
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  header h1 {
+    flex: 1;
+    margin: 0;
+    text-align: center;
+    font-size: 18px;
+    letter-spacing: 0.24em;
+    font-weight: 800;
+  }
+  header button { background: #1b2436; border: 1px solid var(--line); color: var(--gold-2); }
+  #app {
+    flex: 1;
+    min-height: 0;
+    width: min(100%, 1100px);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .can-scroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .home, .levels {
+    flex: 1;
+    min-height: 0;
+    padding: 22px 18px calc(24px + env(safe-area-inset-bottom));
+  }
+  .sheet {
+    max-width: 32rem;
+    margin: 0 auto;
+  }
+  .eyebrow {
+    margin: 8px 0 0;
+    color: var(--gold);
+    letter-spacing: 0.18em;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .hero {
+    margin: 6px 0 0;
+    font-size: 48px;
+    letter-spacing: 0.18em;
+    font-weight: 800;
+  }
+  .lead {
+    margin: 8px 0 18px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 64px;
+    margin: 0 0 10px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: #8c3048;
+    color: #fff8f4;
+    font-size: 18px;
+    text-align: left;
+    box-shadow: inset 0 0 0 1px rgba(246, 231, 182, 0.35);
+  }
+  .cta.secondary { background: #243049; color: var(--ink); }
+  .cta small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .cta.secondary small { color: #d7deee; }
+  .stats, .chap-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 14px;
+  }
+  .pill {
+    background: #1a2233;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+    color: var(--gold-2);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .linkish {
+    background: transparent;
+    color: var(--muted);
+    min-height: 44px;
+    padding: 0 8px;
+    margin-right: 8px;
+  }
+  .chapter { margin: 18px 0 8px; }
+  .chapter h2 { margin: 0; font-size: 18px; letter-spacing: 0.08em; }
+  .chapter p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .level {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 68px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    text-align: left;
+    background: #1b2436;
+    border: 1px solid transparent;
+  }
+  .level.locked { opacity: 0.45; }
+  .level .no {
+    flex: none;
+    width: 32px;
+    text-align: center;
+    color: var(--gold);
+    font-weight: 800;
+  }
+  .level .meta { flex: 1; min-width: 0; }
+  .level .name { display: block; font-size: 16px; }
+  .level .flavor {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .level .stars { flex: none; color: var(--gold); letter-spacing: 0.04em; font-size: 14px; }
+  .level .lock { color: #8b93a8; font-weight: 800; }
+  .level .stars span { color: #58627a; }
+  .seal {
+    display: inline-block;
+    margin-left: 4px;
+    color: #e07a86;
+    border: 1px solid #e07a86;
+    border-radius: 50%;
+    padding: 1px 4px;
+    font-size: 11px;
+    font-style: normal;
+    letter-spacing: 0;
+    transform: rotate(-8deg);
+  }
+  .play {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .stage {
+    flex: 1.15;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .tools {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .tools-title { flex: 1; min-width: 0; }
+  .tools-title strong { display: block; font-size: 15px; }
+  .tools-title span {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tools-actions { display: flex; gap: 6px; }
+  .tools-actions button { padding: 0 10px; background: #1b2436; border: 1px solid var(--line); }
+  .tools-actions button.hint { color: #2a220c; background: var(--gold); border-color: transparent; }
+  .board {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px 6px;
+    container-type: size;
+  }
+  .room {
+    position: relative;
+    width: min(100cqw, 100cqh, 560px);
+    aspect-ratio: 1;
+    border-radius: 18px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 2px, transparent 2px 22px),
+      linear-gradient(180deg, #455843, #314032);
+    box-shadow:
+      inset 0 0 0 1px #e6c98a,
+      inset 0 0 0 8px #6a4328,
+      inset 0 0 0 9px #e6c98a,
+      0 10px 24px rgba(0,0,0,0.28);
+    touch-action: none;
+  }
+  .threads, .threads-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .threads { z-index: 0; }
+  .threads-face { z-index: 2; }
+  .thread { fill: none; stroke-linecap: round; }
+  .thread.neighbor { stroke: rgba(246, 231, 182, 0.72); stroke-width: 1.15; }
+  .thread.facing { stroke: rgba(190, 220, 245, 0.7); stroke-width: 0.85; stroke-dasharray: 1.5 1.15; }
+  .thread.dim { opacity: 0.22; }
+  .thread.hot.neighbor { stroke: #fff1c4; stroke-width: 1.7; }
+  .thread.hot.facing { stroke: #f4fbff; stroke-width: 1.25; }
+  .hearth {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 58%, #fff3cc 0 10%, #ffb15e 26%, #e15a2c 46%, #6a2616 62%, #1a0d0a 64%);
+    box-shadow: 0 0 16px 4px rgba(255, 150, 70, 0.38), inset 0 0 0 2px #140a08;
+    animation: ember 3.2s ease-in-out infinite;
+  }
+  @keyframes ember {
+    50% { filter: brightness(1.18); box-shadow: 0 0 22px 6px rgba(255, 160, 80, 0.5), inset 0 0 0 2px #140a08; }
+  }
+  .seat {
+    position: absolute;
+    z-index: 3;
+    transform: translate(-50%, -50%);
+    width: 20%;
+    aspect-ratio: 1;
+    padding: 2px;
+    border-radius: 8px;
+    background: linear-gradient(160deg, #a8435c, #6e2438);
+    box-shadow: inset 0 0 0 2px rgba(246, 231, 182, 0.55), 0 6px 10px rgba(0,0,0,0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    container-type: inline-size;
+    touch-action: manipulation;
+  }
+  .room.four .seat { width: 23%; }
+  .room.six .seat { width: 19%; }
+  .room.eight .seat { width: 16.5%; }
+  .seat .crest {
+    width: 64%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    line-height: 1;
+    font-size: 38cqw;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.18);
+  }
+  .seat .seatname { font-size: 18cqw; font-weight: 800; color: #fff6e8; line-height: 1.1; }
+  .seat.empty .seatname { font-size: 26cqw; }
+  .seat.drop { box-shadow: inset 0 0 0 2px rgba(246, 231, 182, 0.9), 0 0 0 2px rgba(232, 200, 114, 0.35); }
+  .seat.is-neighbor { outline: 3px solid #f0d78c; outline-offset: 1px; }
+  .seat.is-facing { outline: 3px dashed #c5e4ff; outline-offset: 1px; }
+  .seat.is-mark { outline: 3px solid #fff8e4; outline-offset: 2px; }
+  .seat.is-selected { outline: 3px solid #fff; outline-offset: 2px; z-index: 4; }
+  .seat.pop { animation: seat-pop 0.28s ease; }
+  @keyframes seat-pop {
+    0% { transform: translate(-50%, -50%) scale(0.88); }
+    55% { transform: translate(-50%, -56%) scale(1.05); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+  .side {
+    flex: 0.92;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: rgba(12, 16, 28, 0.72);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tray {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: safe center;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    padding: 8px 12px;
+    min-height: 76px;
+  }
+  .token {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    font-size: 22px;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.28), 0 4px 8px rgba(0,0,0,0.25);
+  }
+  .token.is-selected { outline: 3px solid #fff; transform: translateY(-4px); }
+  .token.is-mark { outline: 3px solid var(--gold); }
+  .tray-note { color: var(--muted); font-size: 13px; font-weight: 700; padding: 0 8px; }
+  .clue-head {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 12px 0;
+  }
+  .clue-head strong { font-size: 14px; letter-spacing: 0.08em; }
+  .tally { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .legend {
+    flex: none;
+    margin: 0;
+    padding: 2px 12px 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .clue-scroll { flex: 1; min-height: 0; padding: 0 10px 10px; }
+  .clue {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 6px;
+    padding: 8px 10px;
+    text-align: left;
+    background: #1a2233;
+    border: 1px solid #2c3548;
+    border-radius: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .clue[data-status="met"] { background: #163028; border-color: #2f6b4a; }
+  .clue[data-status="broken"] { background: #3a2026; border-color: #a85a62; }
+  .clue.is-focus { outline: 2px solid var(--gold); }
+  .clue .who { font-weight: 800; }
+  .badge {
+    flex: none;
+    min-width: 2.4em;
+    text-align: center;
+    border-radius: 999px;
+    padding: 3px 7px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .badge.met { background: #1f6b45; color: #e9fff4; }
+  .badge.broken { background: #8d3a44; color: #fff1f2; }
+  .badge.open { background: #2c3548; color: #d5dced; }
+  .result {
+    flex: none;
+    margin: 8px 10px 4px;
+    padding: 12px;
+    border-radius: 16px;
+    background: #221a16;
+    border: 1px solid rgba(232, 200, 114, 0.45);
+  }
+  .result p { margin: 0 0 6px; line-height: 1.5; }
+  .result .praise { font-size: 16px; color: var(--gold-2); }
+  .big-stars { margin: 4px 0; color: var(--gold); font-size: 22px; letter-spacing: 0.12em; }
+  .big-stars span { color: #58627a; }
+  header button { white-space: nowrap; }
+  @supports not (width: 1cqw) {
+    .room { width: min(92vw, 68vh, 560px); }
+  }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .result-actions button { flex: 1 1 30%; background: #8c3048; color: white; }
+  .result-actions button.ghost { background: #243049; color: var(--ink); }
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: 38%;
+    transform: translateX(-50%) translateY(8px);
+    max-width: min(92vw, 420px);
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(20, 16, 12, 0.94);
+    color: var(--gold-2);
+    border: 1px solid var(--line);
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 20;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    background: rgba(6, 8, 14, 0.62);
+  }
+  .modal[hidden] { display: none; }
+  .modal-card {
+    width: min(100%, 520px);
+    max-height: min(86dvh, 720px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #161d2e;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px 16px 14px;
+  }
+  #modal-body {
+    overflow: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .modal-card h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: 0.08em; }
+  .modal-card p, .modal-card li { color: var(--ink); line-height: 1.6; font-size: 14px; }
+  .modal-card ol { margin: 8px 0; padding-left: 1.2em; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .modal-actions button { flex: 1; min-height: 48px; }
+  .modal-actions .primary { background: var(--gold); color: #2a220c; }
+  .modal-actions .danger { background: #8c3048; color: white; }
+  .mini {
+    margin: 10px auto;
+    width: min(100%, 220px);
+  }
+  .mini-room {
+    position: relative;
+    height: 180px;
+    border-radius: 12px;
+    background: #3d4f3b;
+    box-shadow: inset 0 0 0 6px #6a4328;
+  }
+  .mini-seat, .mini-fire {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .mini-seat {
+    width: 48px;
+    height: 36px;
+    border-radius: 6px;
+    background: #8c3048;
+    color: #fff6e8;
+  }
+  .mini-fire {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffd48a, #e15a2c 70%);
+    color: transparent;
+  }
+  @media (orientation: landscape) {
+    header { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; }
+    header h1 { font-size: 16px; }
+    header button, .tools-actions button { min-height: 40px; }
+    .play { flex-direction: row; }
+    .stage { flex: 1.2; border-right: 1px solid var(--line); }
+    .side { flex: 0.9; min-width: 230px; border-top: 0; }
+    .token { width: 52px; height: 52px; font-size: 18px; }
+    .tray { min-height: 64px; }
+    .hero { font-size: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button type="button" id="back" data-act="back">一覧</button>
+  <h1>月席</h1>
+  <button type="button" id="sound" data-act="sound" aria-pressed="false">音オフ</button>
+  <button type="button" id="help" data-act="help">遊び方</button>
+</header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <div id="modal-body" class="can-scroll"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+<noscript><p style="padding:16px">月席を遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+<script>
+const Gesseki = (() => {
+  "use strict";
+
+  const GUESTS = {
+    ume:   { name: "梅", fill: "#e85a7a", ink: "#fff8f8", text: "#ff9aaf" },
+    take:  { name: "竹", fill: "#1f9d6a", ink: "#f3fff8", text: "#7decc0" },
+    matsu: { name: "松", fill: "#2c6b45", ink: "#f3fff8", text: "#8fd7ae" },
+    tsuki: { name: "月", fill: "#f0d078", ink: "#2a2208", text: "#ffe08a" },
+    yuki:  { name: "雪", fill: "#e7f0fa", ink: "#1c2838", text: "#e7f1ff" },
+    hana:  { name: "花", fill: "#e07ec8", ink: "#2a1020", text: "#ffb3ea" },
+    tori:  { name: "鳥", fill: "#6aaee8", ink: "#071624", text: "#b7dcff" },
+    kaze:  { name: "風", fill: "#7ed9cb", ink: "#062220", text: "#b6f6ec" },
+  };
+
+  const LAYOUTS = {
+    four: {
+      id: "four",
+      order: ["n", "e", "s", "w"],
+      seats: {
+        n: { name: "上座", x: 50, y: 20, rank: 0, groups: ["ue"] },
+        e: { name: "右座", x: 80, y: 50, rank: 1, groups: ["migi"] },
+        s: { name: "末座", x: 50, y: 80, rank: 2, groups: ["shita"] },
+        w: { name: "左座", x: 20, y: 50, rank: 1, groups: ["hidari"] },
+      },
+      neighbors: [["n", "e"], ["e", "s"], ["s", "w"], ["w", "n"]],
+      facing: [["n", "s"], ["w", "e"]],
+      groups: {
+        ue: { name: "上段", seats: ["n"] },
+        shita: { name: "下段", seats: ["s"] },
+        hidari: { name: "左側", seats: ["w"] },
+        migi: { name: "右側", seats: ["e"] },
+      },
+      lines: {},
+    },
+    six: {
+      id: "six",
+      order: ["nw", "n", "ne", "sw", "s", "se"],
+      seats: {
+        nw: { name: "上左", x: 22, y: 24, rank: 0, groups: ["ue", "hidari"] },
+        n:  { name: "上座", x: 50, y: 24, rank: 0, groups: ["ue"] },
+        ne: { name: "上右", x: 78, y: 24, rank: 0, groups: ["ue", "migi"] },
+        sw: { name: "下左", x: 22, y: 76, rank: 1, groups: ["shita", "hidari"] },
+        s:  { name: "末座", x: 50, y: 76, rank: 1, groups: ["shita"] },
+        se: { name: "下右", x: 78, y: 76, rank: 1, groups: ["shita", "migi"] },
+      },
+      neighbors: [["nw", "n"], ["n", "ne"], ["sw", "s"], ["s", "se"]],
+      facing: [["nw", "sw"], ["n", "s"], ["ne", "se"]],
+      groups: {
+        ue: { name: "上段", seats: ["nw", "n", "ne"] },
+        shita: { name: "下段", seats: ["sw", "s", "se"] },
+        hidari: { name: "左側", seats: ["nw", "sw"] },
+        migi: { name: "右側", seats: ["ne", "se"] },
+      },
+      lines: {
+        ue: { name: "上段", seats: ["nw", "n", "ne"] },
+        shita: { name: "下段", seats: ["sw", "s", "se"] },
+      },
+    },
+    eight: {
+      id: "eight",
+      order: ["nw", "n", "ne", "w", "e", "sw", "s", "se"],
+      seats: {
+        nw: { name: "上左", x: 26, y: 22, rank: 0, groups: ["ue", "hidari"] },
+        n:  { name: "上座", x: 50, y: 22, rank: 0, groups: ["ue"] },
+        ne: { name: "上右", x: 74, y: 22, rank: 0, groups: ["ue", "migi"] },
+        w:  { name: "中左", x: 18, y: 50, rank: 1, groups: ["naka", "hidari"] },
+        e:  { name: "中右", x: 82, y: 50, rank: 1, groups: ["naka", "migi"] },
+        sw: { name: "下左", x: 26, y: 78, rank: 2, groups: ["shita", "hidari"] },
+        s:  { name: "末座", x: 50, y: 78, rank: 2, groups: ["shita"] },
+        se: { name: "下右", x: 74, y: 78, rank: 2, groups: ["shita", "migi"] },
+      },
+      neighbors: [
+        ["nw", "n"], ["n", "ne"],
+        ["nw", "w"], ["w", "sw"],
+        ["ne", "e"], ["e", "se"],
+        ["sw", "s"], ["s", "se"],
+      ],
+      facing: [["n", "s"], ["w", "e"]],
+      groups: {
+        ue: { name: "上段", seats: ["nw", "n", "ne"] },
+        naka: { name: "中段", seats: ["w", "e"] },
+        shita: { name: "下段", seats: ["sw", "s", "se"] },
+        hidari: { name: "左側", seats: ["nw", "w", "sw"] },
+        migi: { name: "右側", seats: ["ne", "e", "se"] },
+      },
+      lines: {
+        ue: { name: "上段", seats: ["nw", "n", "ne"] },
+        shita: { name: "下段", seats: ["sw", "s", "se"] },
+        hidari: { name: "左側", seats: ["nw", "w", "sw"] },
+        migi: { name: "右側", seats: ["ne", "e", "se"] },
+      },
+    },
+  };
+
+  const CHAPTERS = [
+    { id: "yuu", name: "夕餉", blurb: "炉を囲む四人" },
+    { id: "tsuki", name: "月見", blurb: "上段と下段の六人" },
+    { id: "yuki", name: "雪見", blurb: "中段が加わる八人" },
+  ];
+
+  const LEVELS = /*__LEVELS_START__*/[
+  {
+    id: "yuu-1",
+    chapter: "yuu",
+    name: "はじめての席",
+    flavor: "手がかりの通りに、四人を座らせる",
+    layout: "four",
+    tutorial: true,
+    guests: [
+      "ume",
+      "take",
+      "matsu",
+      "tsuki"
+    ],
+    solution: {
+      n: "ume",
+      e: "matsu",
+      s: "tsuki",
+      w: "take"
+    },
+    clues: [
+      {
+        type: "seat",
+        guest: "ume",
+        seat: "n"
+      },
+      {
+        type: "facing",
+        a: "tsuki",
+        b: "ume",
+        yes: true
+      },
+      {
+        type: "group",
+        guest: "take",
+        group: "hidari"
+      },
+      {
+        type: "facing",
+        a: "matsu",
+        b: "take",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "yuu-2",
+    chapter: "yuu",
+    name: "炉の正面",
+    flavor: "向かい合う相手を探す",
+    layout: "four",
+    guests: [
+      "yuki",
+      "hana",
+      "tori",
+      "kaze"
+    ],
+    solution: {
+      n: "yuki",
+      e: "tori",
+      s: "hana",
+      w: "kaze"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "kaze",
+        group: "hidari"
+      },
+      {
+        type: "facing",
+        a: "hana",
+        b: "yuki",
+        yes: true
+      },
+      {
+        type: "higher",
+        a: "yuki",
+        b: "hana"
+      }
+    ]
+  },
+  {
+    id: "yuu-3",
+    chapter: "yuu",
+    name: "隣の花",
+    flavor: "となりの席から、残りを決める",
+    layout: "four",
+    guests: [
+      "ume",
+      "yuki",
+      "hana",
+      "kaze"
+    ],
+    solution: {
+      n: "ume",
+      w: "yuki",
+      e: "kaze",
+      s: "hana"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "kaze",
+        group: "migi"
+      },
+      {
+        type: "higher",
+        a: "kaze",
+        b: "hana"
+      },
+      {
+        type: "adjacent",
+        a: "hana",
+        b: "yuki",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "yuu-4",
+    chapter: "yuu",
+    name: "段の差",
+    flavor: "上と下を手がかりに",
+    layout: "four",
+    guests: [
+      "take",
+      "matsu",
+      "tsuki",
+      "tori"
+    ],
+    solution: {
+      n: "take",
+      w: "tsuki",
+      e: "matsu",
+      s: "tori"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "tsuki",
+        group: "hidari"
+      },
+      {
+        type: "higher",
+        a: "take",
+        b: "tsuki"
+      },
+      {
+        type: "higher",
+        a: "tsuki",
+        b: "tori"
+      }
+    ]
+  },
+  {
+    id: "tsuki-1",
+    chapter: "tsuki",
+    name: "六人の月",
+    flavor: "上段と下段の六人",
+    layout: "six",
+    guests: [
+      "ume",
+      "take",
+      "matsu",
+      "tsuki",
+      "yuki",
+      "hana"
+    ],
+    solution: {
+      nw: "matsu",
+      n: "take",
+      ne: "hana",
+      sw: "ume",
+      s: "tsuki",
+      se: "yuki"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "ume",
+        group: "hidari"
+      },
+      {
+        type: "ends",
+        a: "hana",
+        b: "matsu",
+        line: "ue"
+      },
+      {
+        type: "ends",
+        a: "ume",
+        b: "yuki",
+        line: "shita"
+      },
+      {
+        type: "adjacent",
+        a: "hana",
+        b: "take",
+        yes: true
+      },
+      {
+        type: "facing",
+        a: "matsu",
+        b: "ume",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "tsuki-2",
+    chapter: "tsuki",
+    name: "上段の端",
+    flavor: "列のはしを読む",
+    layout: "six",
+    guests: [
+      "matsu",
+      "yuki",
+      "hana",
+      "tori",
+      "kaze",
+      "take"
+    ],
+    solution: {
+      nw: "matsu",
+      n: "yuki",
+      ne: "hana",
+      sw: "kaze",
+      s: "take",
+      se: "tori"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "hana",
+        group: "migi"
+      },
+      {
+        type: "group",
+        guest: "tori",
+        group: "migi"
+      },
+      {
+        type: "ends",
+        a: "kaze",
+        b: "tori",
+        line: "shita"
+      },
+      {
+        type: "adjacent",
+        a: "hana",
+        b: "yuki",
+        yes: true
+      },
+      {
+        type: "facing",
+        a: "take",
+        b: "yuki",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "tsuki-3",
+    chapter: "tsuki",
+    name: "となり席",
+    flavor: "となり同士をそろえる",
+    layout: "six",
+    guests: [
+      "ume",
+      "tsuki",
+      "yuki",
+      "hana",
+      "tori",
+      "kaze"
+    ],
+    solution: {
+      nw: "tsuki",
+      n: "hana",
+      ne: "tori",
+      sw: "ume",
+      s: "kaze",
+      se: "yuki"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "yuki",
+        group: "migi"
+      },
+      {
+        type: "ends",
+        a: "ume",
+        b: "yuki",
+        line: "shita"
+      },
+      {
+        type: "adjacent",
+        a: "kaze",
+        b: "ume",
+        yes: true
+      },
+      {
+        type: "facing",
+        a: "hana",
+        b: "kaze",
+        yes: true
+      },
+      {
+        type: "facing",
+        a: "tsuki",
+        b: "ume",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "tsuki-4",
+    chapter: "tsuki",
+    name: "月の高さ",
+    flavor: "段の上下を重ねる",
+    layout: "six",
+    guests: [
+      "ume",
+      "take",
+      "matsu",
+      "hana",
+      "tori",
+      "kaze"
+    ],
+    solution: {
+      nw: "take",
+      n: "matsu",
+      ne: "kaze",
+      sw: "hana",
+      s: "ume",
+      se: "tori"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "hana",
+        group: "hidari"
+      },
+      {
+        type: "group",
+        guest: "kaze",
+        group: "migi"
+      },
+      {
+        type: "ends",
+        a: "kaze",
+        b: "take",
+        line: "ue"
+      },
+      {
+        type: "higher",
+        a: "kaze",
+        b: "ume"
+      },
+      {
+        type: "facing",
+        a: "matsu",
+        b: "ume",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "yuki-1",
+    chapter: "yuki",
+    name: "八人の座",
+    flavor: "中段が加わる八人",
+    layout: "eight",
+    guests: [
+      "ume",
+      "take",
+      "matsu",
+      "tsuki",
+      "yuki",
+      "hana",
+      "tori",
+      "kaze"
+    ],
+    solution: {
+      nw: "hana",
+      n: "matsu",
+      ne: "kaze",
+      w: "yuki",
+      e: "ume",
+      sw: "take",
+      s: "tsuki",
+      se: "tori"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "ume",
+        group: "migi"
+      },
+      {
+        type: "ends",
+        a: "hana",
+        b: "take",
+        line: "hidari"
+      },
+      {
+        type: "ends",
+        a: "kaze",
+        b: "tori",
+        line: "migi"
+      },
+      {
+        type: "higher",
+        a: "kaze",
+        b: "take"
+      },
+      {
+        type: "adjacent",
+        a: "tori",
+        b: "tsuki",
+        yes: true
+      },
+      {
+        type: "facing",
+        a: "ume",
+        b: "yuki",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "yuki-2",
+    chapter: "yuki",
+    name: "中段の礼",
+    flavor: "左の列と右の列",
+    layout: "eight",
+    guests: [
+      "ume",
+      "take",
+      "matsu",
+      "tsuki",
+      "yuki",
+      "hana",
+      "tori",
+      "kaze"
+    ],
+    solution: {
+      nw: "tsuki",
+      n: "matsu",
+      ne: "take",
+      w: "kaze",
+      e: "yuki",
+      sw: "ume",
+      s: "tori",
+      se: "hana"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "kaze",
+        group: "hidari"
+      },
+      {
+        type: "end",
+        guest: "tsuki",
+        line: "ue"
+      },
+      {
+        type: "ends",
+        a: "hana",
+        b: "take",
+        line: "migi"
+      },
+      {
+        type: "ends",
+        a: "tsuki",
+        b: "ume",
+        line: "hidari"
+      },
+      {
+        type: "higher",
+        a: "take",
+        b: "tori"
+      },
+      {
+        type: "facing",
+        a: "kaze",
+        b: "yuki",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "yuki-3",
+    chapter: "yuki",
+    name: "端の客",
+    flavor: "真ん中と端",
+    layout: "eight",
+    guests: [
+      "ume",
+      "take",
+      "matsu",
+      "tsuki",
+      "yuki",
+      "hana",
+      "tori",
+      "kaze"
+    ],
+    solution: {
+      nw: "tsuki",
+      n: "take",
+      ne: "yuki",
+      w: "hana",
+      e: "matsu",
+      sw: "kaze",
+      s: "ume",
+      se: "tori"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "take",
+        group: "ue"
+      },
+      {
+        type: "ends",
+        a: "kaze",
+        b: "tsuki",
+        line: "hidari"
+      },
+      {
+        type: "ends",
+        a: "tori",
+        b: "yuki",
+        line: "migi"
+      },
+      {
+        type: "higher",
+        a: "yuki",
+        b: "kaze"
+      },
+      {
+        type: "adjacent",
+        a: "matsu",
+        b: "tori",
+        yes: true
+      },
+      {
+        type: "facing",
+        a: "take",
+        b: "ume",
+        yes: true
+      }
+    ]
+  },
+  {
+    id: "yuki-4",
+    chapter: "yuki",
+    name: "雪の座敷",
+    flavor: "すべての言葉を使う",
+    layout: "eight",
+    guests: [
+      "ume",
+      "take",
+      "matsu",
+      "tsuki",
+      "yuki",
+      "hana",
+      "tori",
+      "kaze"
+    ],
+    solution: {
+      nw: "tori",
+      n: "ume",
+      ne: "matsu",
+      w: "hana",
+      e: "kaze",
+      sw: "yuki",
+      s: "take",
+      se: "tsuki"
+    },
+    clues: [
+      {
+        type: "group",
+        guest: "take",
+        group: "shita"
+      },
+      {
+        type: "ends",
+        a: "matsu",
+        b: "tsuki",
+        line: "migi"
+      },
+      {
+        type: "ends",
+        a: "tori",
+        b: "yuki",
+        line: "hidari"
+      },
+      {
+        type: "higher",
+        a: "tori",
+        b: "tsuki"
+      },
+      {
+        type: "higher",
+        a: "ume",
+        b: "kaze"
+      },
+      {
+        type: "adjacent",
+        a: "hana",
+        b: "tori",
+        yes: true
+      }
+    ]
+  }
+]/*__LEVELS_END__*/;
+
+  const PRAISE = [
+    "炉の火が、ひと息そろった。",
+    "月が、座敷の真ん中に落ちた。",
+    "手がかりの内側に、席がそろった。",
+    "誰の座も、静かに決まった。",
+    "夜の座敷が、ひとつになった。",
+  ];
+
+  function linked(pairs, a, b) {
+    for (let i = 0; i < pairs.length; i++) {
+      const x = pairs[i][0];
+      const y = pairs[i][1];
+      if ((x === a && y === b) || (x === b && y === a)) return true;
+    }
+    return false;
+  }
+
+  function seatOf(layout, assign, guest) {
+    const order = layout.order;
+    for (let i = 0; i < order.length; i++) {
+      if (assign[order[i]] === guest) return order[i];
+    }
+    return null;
+  }
+
+  function lineMiddle(layout, lineId) {
+    const seats = layout.lines[lineId].seats;
+    return seats[(seats.length - 1) >> 1];
+  }
+
+  function evalClue(layout, clue, assign) {
+    if (clue.type === "seat") {
+      const at = seatOf(layout, assign, clue.guest);
+      const occ = assign[clue.seat];
+      if (at === clue.seat) return "met";
+      if (at && at !== clue.seat) return "broken";
+      if (occ && occ !== clue.guest) return "broken";
+      return "open";
+    }
+    if (clue.type === "group") {
+      const at = seatOf(layout, assign, clue.guest);
+      if (!at) return "open";
+      return layout.seats[at].groups.indexOf(clue.group) >= 0 ? "met" : "broken";
+    }
+    if (clue.type === "notGroup") {
+      const at = seatOf(layout, assign, clue.guest);
+      if (!at) return "open";
+      return layout.seats[at].groups.indexOf(clue.group) >= 0 ? "broken" : "met";
+    }
+    if (clue.type === "adjacent" || clue.type === "facing") {
+      const sa = seatOf(layout, assign, clue.a);
+      const sb = seatOf(layout, assign, clue.b);
+      if (!sa || !sb) return "open";
+      const rel = clue.type === "adjacent"
+        ? linked(layout.neighbors, sa, sb)
+        : linked(layout.facing, sa, sb);
+      return rel === !!clue.yes ? "met" : "broken";
+    }
+    if (clue.type === "higher") {
+      const sa = seatOf(layout, assign, clue.a);
+      const sb = seatOf(layout, assign, clue.b);
+      if (!sa || !sb) return "open";
+      return layout.seats[sa].rank < layout.seats[sb].rank ? "met" : "broken";
+    }
+    if (clue.type === "end" || clue.type === "middle") {
+      const line = layout.lines[clue.line].seats;
+      const at = seatOf(layout, assign, clue.guest);
+      if (!at) return "open";
+      if (line.indexOf(at) < 0) return "broken";
+      if (clue.type === "middle") return at === lineMiddle(layout, clue.line) ? "met" : "broken";
+      const ends0 = line[0];
+      const ends1 = line[line.length - 1];
+      return at === ends0 || at === ends1 ? "met" : "broken";
+    }
+    if (clue.type === "ends") {
+      const line = layout.lines[clue.line].seats;
+      const e0 = line[0];
+      const e1 = line[line.length - 1];
+      const sa = seatOf(layout, assign, clue.a);
+      const sb = seatOf(layout, assign, clue.b);
+      if (sa && line.indexOf(sa) < 0) return "broken";
+      if (sb && line.indexOf(sb) < 0) return "broken";
+      if (sa && sa !== e0 && sa !== e1) return "broken";
+      if (sb && sb !== e0 && sb !== e1) return "broken";
+      if (!sa || !sb) return "open";
+      return (sa === e0 && sb === e1) || (sa === e1 && sb === e0) ? "met" : "broken";
+    }
+    return "open";
+  }
+
+  function clueText(layout, clue) {
+    const n = (id) => GUESTS[id].name;
+    if (clue.type === "seat") return n(clue.guest) + "は" + layout.seats[clue.seat].name + "に座る";
+    if (clue.type === "group") return n(clue.guest) + "は" + layout.groups[clue.group].name + "に座る";
+    if (clue.type === "notGroup") return n(clue.guest) + "は" + layout.groups[clue.group].name + "には座らない";
+    if (clue.type === "adjacent") {
+      return clue.yes
+        ? n(clue.a) + "は" + n(clue.b) + "の隣に座る"
+        : n(clue.a) + "は" + n(clue.b) + "の隣には座らない";
+    }
+    if (clue.type === "facing") {
+      return clue.yes
+        ? n(clue.a) + "は" + n(clue.b) + "と向かい合う"
+        : n(clue.a) + "は" + n(clue.b) + "とは向かい合わない";
+    }
+    if (clue.type === "higher") return n(clue.a) + "は" + n(clue.b) + "より上の段にいる";
+    if (clue.type === "end") return n(clue.guest) + "は" + layout.lines[clue.line].name + "の端に座る";
+    if (clue.type === "middle") return n(clue.guest) + "は" + layout.lines[clue.line].name + "の真ん中に座る";
+    if (clue.type === "ends") return n(clue.a) + "と" + n(clue.b) + "は" + layout.lines[clue.line].name + "の両端に座る";
+    return "";
+  }
+
+  function clueKey(c) {
+    if (c.type === "seat") return "seat|" + c.guest + "|" + c.seat;
+    if (c.type === "group" || c.type === "notGroup") return c.type + "|" + c.guest + "|" + c.group;
+    if (c.type === "middle" || c.type === "end") return c.type + "|" + c.guest + "|" + c.line;
+    if (c.type === "ends") return "ends|" + c.a + "|" + c.b + "|" + c.line;
+    if (c.type === "higher") return "higher|" + c.a + "|" + c.b;
+    return c.type + "|" + (c.yes ? "y" : "n") + "|" + c.a + "|" + c.b;
+  }
+
+  function hasBroken(layout, clues, assign) {
+    for (let i = 0; i < clues.length; i++) {
+      if (evalClue(layout, clues[i], assign) === "broken") return true;
+    }
+    return false;
+  }
+
+  function solve(layout, guests, clues, limit) {
+    const cap = limit == null ? 2 : limit;
+    const seatIds = layout.order;
+    const assign = {};
+    for (let i = 0; i < seatIds.length; i++) assign[seatIds[i]] = null;
+    const used = new Set();
+    const solutions = [];
+    function bt(i) {
+      if (solutions.length >= cap) return;
+      if (hasBroken(layout, clues, assign)) return;
+      if (i === seatIds.length) {
+        const copy = {};
+        for (let k = 0; k < seatIds.length; k++) copy[seatIds[k]] = assign[seatIds[k]];
+        solutions.push(copy);
+        return;
+      }
+      const seat = seatIds[i];
+      for (let g = 0; g < guests.length; g++) {
+        const guest = guests[g];
+        if (used.has(guest)) continue;
+        used.add(guest);
+        assign[seat] = guest;
+        bt(i + 1);
+        assign[seat] = null;
+        used.delete(guest);
+        if (solutions.length >= cap) return;
+      }
+    }
+    bt(0);
+    return solutions;
+  }
+
+  function propagate(layout, guests, clues) {
+    const seats = layout.order;
+    const domain = {};
+    for (let i = 0; i < guests.length; i++) domain[guests[i]] = new Set(seats);
+
+    function restrict(guest, allow) {
+      const d = domain[guest];
+      let changed = false;
+      const doomed = [];
+      d.forEach((s) => { if (!allow.has(s)) doomed.push(s); });
+      for (let i = 0; i < doomed.length; i++) {
+        d.delete(doomed[i]);
+        changed = true;
+      }
+      return changed;
+    }
+
+    function applyUnary() {
+      for (let i = 0; i < clues.length; i++) {
+        const clue = clues[i];
+        if (clue.type === "seat") restrict(clue.guest, new Set([clue.seat]));
+        else if (clue.type === "group") restrict(clue.guest, new Set(layout.groups[clue.group].seats));
+        else if (clue.type === "notGroup") {
+          const ban = new Set(layout.groups[clue.group].seats);
+          const allow = new Set();
+          domain[clue.guest].forEach((s) => { if (!ban.has(s)) allow.add(s); });
+          restrict(clue.guest, allow);
+        } else if (clue.type === "middle") {
+          restrict(clue.guest, new Set([lineMiddle(layout, clue.line)]));
+        } else if (clue.type === "end") {
+          const line = layout.lines[clue.line].seats;
+          restrict(clue.guest, new Set([line[0], line[line.length - 1]]));
+        }
+      }
+    }
+
+    function applyPairs() {
+      for (let i = 0; i < clues.length; i++) {
+        const clue = clues[i];
+        let pairs = null;
+        if (clue.type === "adjacent" || clue.type === "facing" || clue.type === "higher" || clue.type === "ends") {
+          pairs = [];
+          if (clue.type === "ends") {
+            const line = layout.lines[clue.line].seats;
+            const options = [[line[0], line[line.length - 1]], [line[line.length - 1], line[0]]];
+            for (let k = 0; k < options.length; k++) {
+              const sa = options[k][0];
+              const sb = options[k][1];
+              if (domain[clue.a].has(sa) && domain[clue.b].has(sb)) pairs.push([sa, sb]);
+            }
+          } else {
+            domain[clue.a].forEach((sa) => {
+              domain[clue.b].forEach((sb) => {
+                if (sa === sb) return;
+                let ok = false;
+                if (clue.type === "higher") ok = layout.seats[sa].rank < layout.seats[sb].rank;
+                else if (clue.type === "adjacent") ok = linked(layout.neighbors, sa, sb) === !!clue.yes;
+                else ok = linked(layout.facing, sa, sb) === !!clue.yes;
+                if (ok) pairs.push([sa, sb]);
+              });
+            });
+          }
+          const allowA = new Set();
+          const allowB = new Set();
+          for (let p = 0; p < pairs.length; p++) {
+            allowA.add(pairs[p][0]);
+            allowB.add(pairs[p][1]);
+          }
+          restrict(clue.a, allowA);
+          restrict(clue.b, allowB);
+          if (clue.type === "ends" && pairs.length) {
+            const line = layout.lines[clue.line].seats;
+            const ends = [line[0], line[line.length - 1]];
+            const aIn = [...domain[clue.a]].every((s) => s === ends[0] || s === ends[1]);
+            const bIn = [...domain[clue.b]].every((s) => s === ends[0] || s === ends[1]);
+            if (aIn && bIn && domain[clue.a].size && domain[clue.b].size) {
+              for (let g = 0; g < guests.length; g++) {
+                const o = guests[g];
+                if (o === clue.a || o === clue.b) continue;
+                domain[o].delete(ends[0]);
+                domain[o].delete(ends[1]);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function singles() {
+      let guard = 0;
+      let changed = true;
+      while (changed && guard++ < 24) {
+        changed = false;
+        for (let i = 0; i < guests.length; i++) {
+          const g = guests[i];
+          if (domain[g].size === 1) {
+            const s = domain[g].values().next().value;
+            for (let j = 0; j < guests.length; j++) {
+              if (guests[j] !== g && domain[guests[j]].delete(s)) changed = true;
+            }
+          }
+        }
+        for (let i = 0; i < seats.length; i++) {
+          const s = seats[i];
+          const owners = [];
+          for (let j = 0; j < guests.length; j++) {
+            if (domain[guests[j]].has(s)) owners.push(guests[j]);
+          }
+          if (owners.length === 1 && domain[owners[0]].size !== 1) {
+            domain[owners[0]] = new Set([s]);
+            changed = true;
+          }
+        }
+      }
+    }
+
+    function naked(k) {
+      const idx = guests.map((_, i) => i);
+      function walk(start, picked) {
+        if (picked.length === k) {
+          const union = new Set();
+          for (let i = 0; i < picked.length; i++) {
+            domain[guests[picked[i]]].forEach((s) => union.add(s));
+          }
+          if (!union.size) return;
+          if (union.size < k) return;
+          if (union.size === k) {
+            for (let g = 0; g < guests.length; g++) {
+              if (picked.indexOf(g) >= 0) continue;
+              union.forEach((s) => domain[guests[g]].delete(s));
+            }
+          }
+          return;
+        }
+        for (let i = start; i < guests.length; i++) {
+          picked.push(i);
+          walk(i + 1, picked);
+          picked.pop();
+        }
+      }
+      walk(0, []);
+    }
+
+    function contradiction() {
+      for (let i = 0; i < guests.length; i++) if (domain[guests[i]].size === 0) return true;
+      for (let i = 0; i < seats.length; i++) {
+        let any = false;
+        for (let j = 0; j < guests.length; j++) if (domain[guests[j]].has(seats[i])) any = true;
+        if (!any) return true;
+      }
+      return false;
+    }
+
+    function solvedAssign() {
+      const assign = {};
+      const used = new Set();
+      for (let i = 0; i < guests.length; i++) {
+        const g = guests[i];
+        if (domain[g].size !== 1) return null;
+        const s = domain[g].values().next().value;
+        if (used.has(s)) return null;
+        used.add(s);
+        assign[s] = g;
+      }
+      if (used.size !== seats.length) return null;
+      return assign;
+    }
+
+    let status = "stuck";
+    let assign = null;
+    let prev = "";
+    for (let round = 0; round < 30; round++) {
+      applyUnary();
+      applyPairs();
+      singles();
+      if (guests.length <= 8) {
+        naked(2);
+        if (guests.length >= 3) naked(3);
+        singles();
+      }
+      if (contradiction()) {
+        status = "contradiction";
+        break;
+      }
+      assign = solvedAssign();
+      if (assign) {
+        let ok = true;
+        for (let i = 0; i < clues.length; i++) {
+          if (evalClue(layout, clues[i], assign) !== "met") ok = false;
+        }
+        status = ok ? "solved" : "contradiction";
+        if (!ok) assign = null;
+        break;
+      }
+      const sig = guests.map((g) => Array.from(domain[g]).sort().join(",")).join("|");
+      if (sig === prev) {
+        status = "stuck";
+        break;
+      }
+      prev = sig;
+    }
+
+    let left = 0;
+    for (let i = 0; i < guests.length; i++) left += domain[guests[i]].size;
+    const full = guests.length * seats.length;
+    return { status, assign, left, removed: full - left };
+  }
+
+  function enumerateClues(layout, guests) {
+    const clues = [];
+    const g = guests.slice().sort();
+    const groupIds = Object.keys(layout.groups);
+    const lineIds = Object.keys(layout.lines);
+    for (let i = 0; i < g.length; i++) {
+      const guest = g[i];
+      for (let s = 0; s < layout.order.length; s++) {
+        clues.push({ type: "seat", guest, seat: layout.order[s] });
+      }
+      for (let k = 0; k < groupIds.length; k++) {
+        clues.push({ type: "group", guest, group: groupIds[k] });
+        clues.push({ type: "notGroup", guest, group: groupIds[k] });
+      }
+      for (let k = 0; k < lineIds.length; k++) {
+        clues.push({ type: "end", guest, line: lineIds[k] });
+        clues.push({ type: "middle", guest, line: lineIds[k] });
+      }
+    }
+    for (let i = 0; i < g.length; i++) {
+      for (let j = i + 1; j < g.length; j++) {
+        const a = g[i];
+        const b = g[j];
+        clues.push({ type: "adjacent", a, b, yes: true });
+        clues.push({ type: "adjacent", a, b, yes: false });
+        clues.push({ type: "facing", a, b, yes: true });
+        clues.push({ type: "facing", a, b, yes: false });
+        clues.push({ type: "higher", a, b });
+        clues.push({ type: "higher", a: b, b: a });
+        for (let k = 0; k < lineIds.length; k++) {
+          clues.push({ type: "ends", a, b, line: lineIds[k] });
+        }
+      }
+    }
+    return clues;
+  }
+
+  function isNegative(clue) {
+    if (clue.type === "notGroup") return true;
+    if ((clue.type === "adjacent" || clue.type === "facing") && !clue.yes) return true;
+    return false;
+  }
+
+  function isPin(layout, clue) {
+    if (clue.type === "seat" || clue.type === "middle") return true;
+    if (clue.type === "group" && layout.groups[clue.group].seats.length <= 1) return true;
+    return false;
+  }
+
+  const TYPE_RANK = {
+    middle: 0, seat: 1, group: 2, notGroup: 3, end: 4, ends: 5, higher: 6, adjacent: 7, facing: 8,
+  };
+
+  function sortClues(clues) {
+    return clues.slice().sort((a, b) => {
+      const d = (TYPE_RANK[a.type] || 9) - (TYPE_RANK[b.type] || 9);
+      if (d) return d;
+      const ya = a.yes === false ? 1 : 0;
+      const yb = b.yes === false ? 1 : 0;
+      if (ya !== yb) return ya - yb;
+      const ka = clueKey(a);
+      const kb = clueKey(b);
+      return ka < kb ? -1 : ka > kb ? 1 : 0;
+    });
+  }
+
+  function selectClues(layout, guests, solution, rng) {
+    const all = enumerateClues(layout, guests).filter((c) => evalClue(layout, c, solution) === "met");
+    const positives = all.filter((c) => c.type !== "seat" && !isNegative(c));
+    const negatives = all.filter((c) => isNegative(c));
+    const seatClues = all.filter((c) => c.type === "seat");
+    const chosen = [];
+    const used = new Set();
+
+    function addBest(list, maxAdd) {
+      let added = 0;
+      while (added < maxAdd) {
+        if (solve(layout, guests, chosen, 2).length === 1) return true;
+        const order = [];
+        for (let i = 0; i < list.length; i++) {
+          const key = clueKey(list[i]);
+          if (!used.has(key)) order.push(list[i]);
+        }
+        shuffle(order, rng);
+        let best = null;
+        let bestScore = -1;
+        const sample = order.length > 70 ? order.slice(0, 70) : order;
+        for (let i = 0; i < sample.length; i++) {
+          const c = sample[i];
+          const prop = propagate(layout, guests, chosen.concat([c]));
+          if (prop.status === "contradiction") continue;
+          let score = prop.removed + (prop.status === "solved" ? 500 : 0);
+          if (isPin(layout, c)) score -= 8;
+          if (score > bestScore) {
+            bestScore = score;
+            best = c;
+          }
+        }
+        if (!best || bestScore <= 0) return false;
+        chosen.push(best);
+        used.add(clueKey(best));
+        added++;
+      }
+      return solve(layout, guests, chosen, 2).length === 1;
+    }
+
+    let ok = addBest(positives, 8);
+    if (!ok) ok = addBest(negatives, 2);
+    if (!ok) ok = addBest(seatClues, 2);
+
+    for (let i = chosen.length - 1; i >= 0; i--) {
+      const trial = chosen.filter((_, j) => j !== i);
+      if (solve(layout, guests, trial, 2).length !== 1) continue;
+      if (propagate(layout, guests, trial).status !== "solved") continue;
+      const removed = chosen.splice(i, 1)[0];
+      used.delete(clueKey(removed));
+    }
+
+    let guard = 0;
+    while (propagate(layout, guests, chosen).status !== "solved" && guard++ < 5) {
+      const order = shuffle(positives.filter((c) => !used.has(clueKey(c))), rng);
+      let best = null;
+      let bestLeft = Infinity;
+      for (let i = 0; i < order.length && i < 60; i++) {
+        const prop = propagate(layout, guests, chosen.concat([order[i]]));
+        if (prop.status === "contradiction") continue;
+        if (prop.left < bestLeft) {
+          bestLeft = prop.left;
+          best = order[i];
+          if (prop.status === "solved") break;
+        }
+      }
+      if (!best) break;
+      chosen.push(best);
+      used.add(clueKey(best));
+    }
+    return sortClues(chosen);
+  }
+
+  function makePuzzle(layoutId, guests, rng, options) {
+    const layout = LAYOUTS[layoutId];
+    const opt = options || {};
+    const perm = shuffle(guests.slice(), rng);
+    const solution = {};
+    layout.order.forEach((seat, i) => { solution[seat] = perm[i]; });
+    const clues = selectClues(layout, guests, solution, rng);
+    const sols = solve(layout, guests, clues, 2);
+    if (sols.length !== 1) return null;
+    for (let i = 0; i < layout.order.length; i++) {
+      const seat = layout.order[i];
+      if (sols[0][seat] !== solution[seat]) return null;
+    }
+    const prop = propagate(layout, guests, clues);
+    if (prop.status !== "solved" || !prop.assign) return null;
+    for (let i = 0; i < layout.order.length; i++) {
+      const seat = layout.order[i];
+      if (prop.assign[seat] !== solution[seat]) return null;
+    }
+    const neg = clues.filter(isNegative).length;
+    const pins = clues.filter((c) => isPin(layout, c)).length;
+    const minC = opt.minClues == null ? 3 : opt.minClues;
+    const maxC = opt.maxClues == null ? 8 : opt.maxClues;
+    const maxNeg = opt.maxNeg == null ? 1 : opt.maxNeg;
+    const maxPins = opt.maxPins == null ? 1 : opt.maxPins;
+    if (neg > maxNeg || pins > maxPins) return null;
+    if (clues.length < minC || clues.length > maxC) return null;
+    return { layoutId, guests: guests.slice(), solution, clues };
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function rng() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(arr, rng) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function buildDaily(dateKey) {
+    const rng = mulberry32(hashString("gesseki-v1:" + dateKey));
+    const pool = shuffle(Object.keys(GUESTS), rng);
+    const chosen = new Set(pool.slice(0, 6));
+    const guests = ["ume", "take", "matsu", "tsuki", "yuki", "hana", "tori", "kaze"].filter((id) => chosen.has(id));
+    const passes = [
+      { maxNeg: 1, maxPins: 1, minClues: 4, maxClues: 7 },
+      { maxNeg: 2, maxPins: 2, minClues: 3, maxClues: 8 },
+    ];
+    for (let p = 0; p < passes.length; p++) {
+      const tries = p === 0 ? 6 : 4;
+      for (let t = 0; t < tries; t++) {
+        const puzzle = makePuzzle("six", guests, rng, passes[p]);
+        if (puzzle) return Object.assign({ algo: 1, dateKey }, puzzle);
+      }
+    }
+    return null;
+  }
+
+  function starsFor(hints) {
+    if (hints <= 0) return 3;
+    if (hints === 1) return 2;
+    return 1;
+  }
+
+  function jstKey(now) {
+    const base = now ? new Date(now) : new Date();
+    const t = new Date(base.getTime() + 9 * 60 * 60 * 1000);
+    const y = t.getUTCFullYear();
+    const m = String(t.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(t.getUTCDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
+  function shiftDateKey(key, days) {
+    const parts = key.split("-").map(Number);
+    const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(dt.getUTCDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
+  function formatJaDate(key) {
+    const parts = key.split("-").map(Number);
+    return parts[0] + "年" + parts[1] + "月" + parts[2] + "日";
+  }
+
+  function auditLevels() {
+    const problems = [];
+    for (let i = 0; i < LEVELS.length; i++) {
+      const level = LEVELS[i];
+      const layout = LAYOUTS[level.layout];
+      if (!layout) {
+        problems.push(level.id + " layout");
+        continue;
+      }
+      if (level.guests.length !== layout.order.length) problems.push(level.id + " guest count");
+      const seen = new Set();
+      for (let s = 0; s < layout.order.length; s++) {
+        const seat = layout.order[s];
+        const g = level.solution[seat];
+        if (level.guests.indexOf(g) < 0) problems.push(level.id + " solution " + seat);
+        if (seen.has(g)) problems.push(level.id + " duplicate");
+        seen.add(g);
+      }
+      for (let c = 0; c < level.clues.length; c++) {
+        if (evalClue(layout, level.clues[c], level.solution) !== "met") {
+          problems.push(level.id + " unmet " + clueText(layout, level.clues[c]));
+        }
+      }
+      const sols = solve(layout, level.guests, level.clues, 3);
+      if (sols.length !== 1) problems.push(level.id + " solutions " + sols.length);
+      else {
+        for (let s = 0; s < layout.order.length; s++) {
+          const seat = layout.order[s];
+          if (sols[0][seat] !== level.solution[seat]) problems.push(level.id + " mismatch " + seat);
+        }
+      }
+      const prop = propagate(layout, level.guests, level.clues);
+      if (prop.status !== "solved") problems.push(level.id + " propagate " + prop.status);
+      if (!level.tutorial) {
+        for (let c = 0; c < level.clues.length; c++) {
+          const rest = level.clues.filter((_, j) => j !== c);
+          if (solve(layout, level.guests, rest, 2).length === 1) {
+            problems.push(level.id + " redundant " + clueText(layout, level.clues[c]));
+          }
+        }
+      }
+    }
+    return problems;
+  }
+
+  function praiseFor(id) {
+    const n = hashString(id) % PRAISE.length;
+    return PRAISE[n];
+  }
+
+  return {
+    GUESTS, LAYOUTS, CHAPTERS, LEVELS, PRAISE,
+    evalClue, clueText, clueKey, solve, propagate, enumerateClues,
+    makePuzzle, buildDaily, starsFor, jstKey, shiftDateKey, formatJaDate,
+    auditLevels, praiseFor, hashString, mulberry32, shuffle, isPin, isNegative,
+  };
+})();
+
+/* UI */
+(() => {
+  "use strict";
+  const SAVE_KEY = "gesseki-v1";
+  const app = document.getElementById("app");
+  const modal = document.getElementById("modal");
+  const state = {
+    screen: "home",
+    sound: false,
+    seenHelp: false,
+    levels: {},
+    streak: { count: 0, last: "" },
+    dailyResult: {},
+    dailyCache: {},
+    drafts: {},
+    play: null,
+    modal: null,
+    clueFocus: null,
+    hintArmed: false,
+    popSeat: null,
+  };
+  let audioCtx = null;
+  let toastTimer = 0;
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1) return;
+      state.sound = !!data.sound;
+      state.seenHelp = !!data.seenHelp;
+      state.levels = data.levels || {};
+      state.streak = data.streak || { count: 0, last: "" };
+      state.dailyResult = data.dailyResult || {};
+      state.dailyCache = data.dailyCache || {};
+      state.drafts = data.drafts || {};
+    } catch (err) { /* 壊れた記録は無視する */ }
+  }
+
+  function persist() {
+    const data = {
+      v: 1,
+      sound: state.sound,
+      seenHelp: state.seenHelp,
+      levels: state.levels,
+      streak: state.streak,
+      dailyResult: state.dailyResult,
+      dailyCache: state.dailyCache,
+      drafts: state.drafts,
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (err) { /* 容量不足などは遊ぶことを優先 */ }
+  }
+
+  function hideToast() {
+    document.getElementById("toast").classList.remove("show");
+  }
+
+  function toast(message) {
+    const el = document.getElementById("toast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  function playSound(kind) {
+    if (!state.sound) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      const tone = (freq, at, dur, type, gain) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type || "sine";
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(gain, at);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(at);
+        o.stop(at + dur);
+      };
+      if (kind === "place") tone(660, t0, 0.12, "sine", 0.03);
+      else if (kind === "pick") tone(520, t0, 0.08, "sine", 0.022);
+      else if (kind === "bad") tone(174, t0, 0.16, "triangle", 0.028);
+      else if (kind === "undo") tone(420, t0, 0.08, "sine", 0.02);
+      else if (kind === "hint") tone(587, t0, 0.14, "sine", 0.028);
+      else if (kind === "win") {
+        tone(523, t0, 0.18, "sine", 0.03);
+        tone(659, t0 + 0.09, 0.18, "sine", 0.03);
+        tone(784, t0 + 0.18, 0.24, "sine", 0.03);
+      }
+    } catch (err) { /* 音は遊びに必須ではない */ }
+  }
+
+  function emptyAssign(layout) {
+    const assign = {};
+    layout.order.forEach((seat) => { assign[seat] = null; });
+    return assign;
+  }
+
+  function puzzleSig(puzzle) {
+    return puzzle.clues.map(Gesseki.clueKey).join("~");
+  }
+
+  function countBroken(play) {
+    const layout = Gesseki.LAYOUTS[play.layoutId];
+    let n = 0;
+    for (let i = 0; i < play.clues.length; i++) {
+      if (Gesseki.evalClue(layout, play.clues[i], play.assign) === "broken") n++;
+    }
+    return n;
+  }
+
+  function statusOf(play, clue) {
+    return Gesseki.evalClue(Gesseki.LAYOUTS[play.layoutId], clue, play.assign);
+  }
+
+  function saveDraft() {
+    const play = state.play;
+    if (!play) return;
+    state.drafts[play.key] = {
+      sig: play.sig,
+      assign: Object.assign({}, play.assign),
+      hints: play.hints,
+      contradicted: play.contradicted,
+      selected: play.selected,
+      cursor: play.cursor,
+      history: play.history.slice(-30),
+      won: !!play.won,
+      review: !!play.review,
+    };
+  }
+
+  function dropDraft() {
+    if (state.play) delete state.drafts[state.play.key];
+  }
+
+  function recordClear(play) {
+    const stars = Gesseki.starsFor(play.hints);
+    const flawless = play.hints === 0 && !play.contradicted;
+    const pack = (prev) => ({
+      stars: Math.max(prev && prev.stars || 0, stars),
+      flawless: !!((prev && prev.flawless) || flawless),
+      hints: Math.min(prev && prev.hints != null ? prev.hints : 99, play.hints),
+      clears: ((prev && prev.clears) || 0) + 1,
+    });
+    if (play.kind === "daily") {
+      const first = !state.dailyResult[play.dateKey];
+      state.dailyResult[play.dateKey] = pack(state.dailyResult[play.dateKey]);
+      if (first) {
+        const yest = Gesseki.shiftDateKey(play.dateKey, -1);
+        state.streak.count = state.streak.last === yest ? (state.streak.count || 0) + 1 : 1;
+        state.streak.last = play.dateKey;
+      }
+    } else {
+      state.levels[play.levelId] = pack(state.levels[play.levelId]);
+    }
+  }
+
+  function checkWin() {
+    const play = state.play;
+    if (!play || play.won) return;
+    const layout = Gesseki.LAYOUTS[play.layoutId];
+    for (let i = 0; i < layout.order.length; i++) {
+      if (!play.assign[layout.order[i]]) return;
+    }
+    for (let i = 0; i < play.clues.length; i++) {
+      if (statusOf(play, play.clues[i]) !== "met") return;
+    }
+    play.won = true;
+    play.review = false;
+    play.selected = null;
+    play.cursor = null;
+    state.hintArmed = false;
+    recordClear(play);
+  }
+
+  function makePlay(puzzle, meta, draft) {
+    const layout = Gesseki.LAYOUTS[puzzle.layoutId || puzzle.layout];
+    const play = {
+      key: meta.key,
+      kind: meta.kind,
+      levelId: meta.levelId || "",
+      dateKey: meta.dateKey || "",
+      title: meta.title,
+      flavor: meta.flavor,
+      chapter: meta.chapter || "",
+      layoutId: layout.id,
+      guests: puzzle.guests.slice(),
+      clues: puzzle.clues,
+      solution: Object.assign({}, puzzle.solution),
+      sig: puzzleSig(puzzle),
+      assign: emptyAssign(layout),
+      history: [],
+      hints: 0,
+      contradicted: false,
+      selected: null,
+      cursor: null,
+      won: false,
+      review: false,
+    };
+    if (draft && draft.sig === play.sig) {
+      play.assign = Object.assign(emptyAssign(layout), draft.assign || {});
+      play.history = Array.isArray(draft.history) ? draft.history : [];
+      play.hints = draft.hints || 0;
+      play.contradicted = !!draft.contradicted;
+      play.selected = draft.selected || null;
+      play.cursor = draft.cursor || null;
+      play.won = !!draft.won;
+      play.review = !!draft.review;
+    }
+    return play;
+  }
+
+  function openLevel(level) {
+    hideToast();
+    const puzzle = {
+      layoutId: level.layout,
+      guests: level.guests,
+      clues: level.clues,
+      solution: level.solution,
+    };
+    state.play = makePlay(puzzle, {
+      key: level.id,
+      kind: "level",
+      levelId: level.id,
+      title: level.name,
+      flavor: level.flavor,
+      chapter: level.chapter,
+    }, state.drafts[level.id]);
+    state.screen = "play";
+    state.clueFocus = null;
+    state.hintArmed = false;
+    render();
+  }
+
+  function openDaily() {
+    hideToast();
+    const dateKey = Gesseki.jstKey();
+    let puzzle = state.dailyCache[dateKey];
+    if (!puzzle || puzzle.algo !== 1 || puzzle.dateKey !== dateKey) {
+      puzzle = Gesseki.buildDaily(dateKey);
+      if (!puzzle) {
+        toast("今日の席を用意できませんでした");
+        return;
+      }
+      state.dailyCache[dateKey] = puzzle;
+      persist();
+    }
+    const key = "daily:" + dateKey;
+    state.play = makePlay(puzzle, {
+      key,
+      kind: "daily",
+      dateKey,
+      title: "今日の席",
+      flavor: Gesseki.formatJaDate(dateKey),
+    }, state.drafts[key]);
+    state.screen = "play";
+    state.clueFocus = null;
+    state.hintArmed = false;
+    render();
+  }
+
+  function pushHistory() {
+    const play = state.play;
+    play.history.push({
+      assign: Object.assign({}, play.assign),
+      hints: play.hints,
+      selected: play.selected,
+      cursor: play.cursor,
+    });
+    if (play.history.length > 40) play.history.shift();
+  }
+
+  function afterPlayerMove(beforeBroken) {
+    const play = state.play;
+    const broken = countBroken(play);
+    if (broken > 0) play.contradicted = true;
+    if (broken > beforeBroken) {
+      const idx = play.clues.findIndex((clue) => statusOf(play, clue) === "broken");
+      if (idx >= 0) state.clueFocus = idx;
+      playSound("bad");
+    } else {
+      playSound("place");
+    }
+    checkWin();
+    saveDraft();
+    persist();
+    if (play.won) playSound("win");
+    render();
+  }
+
+  function onSeat(seatId) {
+    const play = state.play;
+    if (!play || play.won) return;
+    state.hintArmed = false;
+    const layout = Gesseki.LAYOUTS[play.layoutId];
+    if (!play.selected) {
+      if (play.assign[seatId]) {
+        play.selected = play.assign[seatId];
+        play.cursor = seatId;
+      } else {
+        play.cursor = play.cursor === seatId ? null : seatId;
+      }
+      playSound("pick");
+      render();
+      return;
+    }
+    const beforeBroken = countBroken(play);
+    if (play.assign[seatId] === play.selected) {
+      pushHistory();
+      play.assign[seatId] = null;
+      play.cursor = null;
+      afterPlayerMove(beforeBroken);
+      return;
+    }
+    pushHistory();
+    for (let i = 0; i < layout.order.length; i++) {
+      if (play.assign[layout.order[i]] === play.selected) play.assign[layout.order[i]] = null;
+    }
+    const displaced = play.assign[seatId];
+    play.assign[seatId] = play.selected;
+    play.selected = displaced || null;
+    play.cursor = displaced ? null : seatId;
+    state.popSeat = seatId;
+    afterPlayerMove(beforeBroken);
+  }
+
+  function onToken(guest) {
+    const play = state.play;
+    if (!play || play.won) return;
+    state.hintArmed = false;
+    play.selected = play.selected === guest ? null : guest;
+    play.cursor = null;
+    if (play.selected) {
+      const layout = Gesseki.LAYOUTS[play.layoutId];
+      for (let i = 0; i < layout.order.length; i++) {
+        if (play.assign[layout.order[i]] === guest) play.cursor = layout.order[i];
+      }
+    }
+    playSound("pick");
+    render();
+  }
+
+  function doUndo() {
+    const play = state.play;
+    if (!play || play.won || !play.history.length) return;
+    const snap = play.history.pop();
+    play.assign = Object.assign({}, snap.assign);
+    play.hints = snap.hints;
+    play.selected = snap.selected;
+    play.cursor = snap.cursor;
+    state.hintArmed = false;
+    saveDraft();
+    persist();
+    playSound("undo");
+    render();
+  }
+
+  function doRestart() {
+    const play = state.play;
+    if (!play) return;
+    const layout = Gesseki.LAYOUTS[play.layoutId];
+    play.assign = emptyAssign(layout);
+    play.history = [];
+    play.hints = 0;
+    play.contradicted = false;
+    play.selected = null;
+    play.cursor = null;
+    play.won = false;
+    play.review = false;
+    state.clueFocus = null;
+    state.hintArmed = false;
+    saveDraft();
+    persist();
+    render();
+  }
+
+  function doHint() {
+    const play = state.play;
+    if (!play || play.won) return;
+    const layout = Gesseki.LAYOUTS[play.layoutId];
+    const seat = layout.order.find((id) => play.assign[id] !== play.solution[id]);
+    if (!seat) return;
+    pushHistory();
+    const guest = play.solution[seat];
+    for (let i = 0; i < layout.order.length; i++) {
+      if (play.assign[layout.order[i]] === guest) play.assign[layout.order[i]] = null;
+    }
+    play.assign[seat] = guest;
+    play.hints += 1;
+    play.selected = null;
+    play.cursor = seat;
+    state.popSeat = seat;
+    state.hintArmed = false;
+    checkWin();
+    saveDraft();
+    persist();
+    toast(Gesseki.GUESTS[guest].name + "は" + layout.seats[seat].name + "です");
+    playSound(play.won ? "win" : "hint");
+    render();
+  }
+
+  function starMarkup(n) {
+    let html = "";
+    for (let i = 0; i < 3; i++) {
+      html += i < n ? "★" : "<span>☆</span>";
+    }
+    return html;
+  }
+
+  function totalStars() {
+    const max = Gesseki.LEVELS.length * 3;
+    let got = 0;
+    let quiet = 0;
+    let cleared = 0;
+    Gesseki.LEVELS.forEach((level) => {
+      const rec = state.levels[level.id];
+      if (!rec) return;
+      got += rec.stars || 0;
+      if (rec.stars) cleared += 1;
+      if (rec.flawless) quiet += 1;
+    });
+    return { got, max, quiet, cleared };
+  }
+
+  function isUnlocked(index) {
+    if (index <= 0) return true;
+    const prev = state.levels[Gesseki.LEVELS[index - 1].id];
+    return !!(prev && prev.stars > 0);
+  }
+
+  function clueHTML(layout, clue) {
+    const who = (id) => {
+      const g = Gesseki.GUESTS[id];
+      return '<b class="who" style="color:' + g.text + '">' + g.name + "</b>";
+    };
+    if (clue.type === "seat") return who(clue.guest) + "は" + layout.seats[clue.seat].name + "に座る";
+    if (clue.type === "group") return who(clue.guest) + "は" + layout.groups[clue.group].name + "に座る";
+    if (clue.type === "notGroup") return who(clue.guest) + "は" + layout.groups[clue.group].name + "には座らない";
+    if (clue.type === "adjacent") {
+      return clue.yes
+        ? who(clue.a) + "は" + who(clue.b) + "の隣に座る"
+        : who(clue.a) + "は" + who(clue.b) + "の隣には座らない";
+    }
+    if (clue.type === "facing") {
+      return clue.yes
+        ? who(clue.a) + "は" + who(clue.b) + "と向かい合う"
+        : who(clue.a) + "は" + who(clue.b) + "とは向かい合わない";
+    }
+    if (clue.type === "higher") return who(clue.a) + "は" + who(clue.b) + "より上の段にいる";
+    if (clue.type === "end") return who(clue.guest) + "は" + layout.lines[clue.line].name + "の端に座る";
+    if (clue.type === "middle") return who(clue.guest) + "は" + layout.lines[clue.line].name + "の真ん中に座る";
+    if (clue.type === "ends") return who(clue.a) + "と" + who(clue.b) + "は" + layout.lines[clue.line].name + "の両端に座る";
+    return "";
+  }
+
+  function focusSets(play) {
+    const layout = Gesseki.LAYOUTS[play.layoutId];
+    const mark = new Set();
+    const guests = new Set();
+    const clue = state.clueFocus != null ? play.clues[state.clueFocus] : null;
+    if (clue) {
+      if (clue.guest) guests.add(clue.guest);
+      if (clue.a) guests.add(clue.a);
+      if (clue.b) guests.add(clue.b);
+      if (clue.type === "seat") mark.add(clue.seat);
+      if (clue.type === "group" || clue.type === "notGroup") {
+        layout.groups[clue.group].seats.forEach((s) => mark.add(s));
+      }
+      if (clue.type === "end" || clue.type === "ends") {
+        const line = layout.lines[clue.line].seats;
+        mark.add(line[0]);
+        mark.add(line[line.length - 1]);
+      }
+      if (clue.type === "middle") mark.add(layout.lines[clue.line].seats[1]);
+    }
+    return { mark, guests };
+  }
+
+  function renderHome() {
+    const stats = totalStars();
+    const today = Gesseki.jstKey();
+    const solved = state.dailyResult[today];
+    const yest = Gesseki.shiftDateKey(today, -1);
+    let dailySmall = Gesseki.formatJaDate(today);
+    if (solved) dailySmall += " ・ 定まっています";
+    else dailySmall += " ・ まだです";
+    if (state.streak.last === today || state.streak.last === yest) {
+      dailySmall += " ・ 連続" + state.streak.count + "日";
+    }
+    const chips = Gesseki.CHAPTERS.map((ch) => {
+      const levels = Gesseki.LEVELS.filter((l) => l.chapter === ch.id);
+      const done = levels.filter((l) => state.levels[l.id] && state.levels[l.id].stars > 0).length;
+      return '<span class="pill">' + ch.name + " " + done + "/" + levels.length + "</span>";
+    }).join("");
+    return ''
+      + '<div class="home can-scroll"><div class="sheet">'
+      + '<p class="eyebrow">夜の座敷パズル</p>'
+      + '<p class="hero">月席</p>'
+      + '<p class="lead">炉を囲む客の席を、<br>手がかりだけで定める。</p>'
+      + '<button type="button" class="cta" data-act="levels">席を選ぶ</button>'
+      + '<button type="button" class="cta secondary" data-act="daily"><span>今日の席</span><small>' + dailySmall + '</small></button>'
+      + '<div class="stats"><span class="pill">星 ' + stats.got + " / " + stats.max + '</span><span class="pill">静 ' + stats.quiet + '</span></div>'
+      + '<div class="chap-row">' + chips + '</div>'
+      + '<button type="button" class="linkish" data-act="help">遊び方</button>'
+      + '<button type="button" class="linkish" data-act="ask-reset">記録を消す</button>'
+      + '</div></div>';
+  }
+
+  function renderLevels() {
+    let html = '<div class="levels can-scroll"><div class="sheet">';
+    Gesseki.CHAPTERS.forEach((ch) => {
+      const levels = Gesseki.LEVELS.map((level, index) => ({ level, index })).filter((x) => x.level.chapter === ch.id);
+      html += '<section class="chapter"><h2>' + ch.name + '</h2><p>' + ch.blurb + '</p>';
+      levels.forEach(({ level, index }) => {
+        const rec = state.levels[level.id];
+        const open = isUnlocked(index);
+        const draft = state.drafts[level.id];
+        const cont = draft && !draft.won ? " ・ つづき" : "";
+        html += '<button type="button" class="level' + (open ? "" : " locked") + '" data-act="level" data-id="' + level.id + '" data-index="' + index + '">'
+          + '<span class="no">' + (index + 1) + '</span>'
+          + '<span class="meta"><span class="name">' + level.name + '</span>'
+          + '<span class="flavor">' + level.flavor + cont + '</span></span>'
+          + '<span class="stars">' + (open ? starMarkup(rec && rec.stars || 0) + (rec && rec.flawless ? '<i class="seal">静</i>' : "") : '<span class="lock">閉</span>') + '</span>'
+          + '</button>';
+      });
+      html += '</section>';
+    });
+    html += '</div></div>';
+    return html;
+  }
+
+  function renderPlay() {
+    const play = state.play;
+    const layout = Gesseki.LAYOUTS[play.layoutId];
+    const focus = focusSets(play);
+    const cursor = play.cursor;
+    const neighborSeats = new Set();
+    const facingSeats = new Set();
+    if (cursor) {
+      layout.neighbors.forEach(([a, b]) => {
+        if (a === cursor) neighborSeats.add(b);
+        if (b === cursor) neighborSeats.add(a);
+      });
+      layout.facing.forEach(([a, b]) => {
+        if (a === cursor) facingSeats.add(b);
+        if (b === cursor) facingSeats.add(a);
+      });
+    }
+    const dimLines = !!(cursor || state.clueFocus != null);
+    let neighborSVG = "";
+    layout.neighbors.forEach(([a, b]) => {
+      const A = layout.seats[a];
+      const B = layout.seats[b];
+      const hot = cursor && (a === cursor || b === cursor);
+      const dim = dimLines && !hot;
+      neighborSVG += '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '" class="thread neighbor' + (hot ? " hot" : "") + (dim ? " dim" : "") + '"/>';
+    });
+    let facingSVG = "";
+    layout.facing.forEach(([a, b]) => {
+      const A = layout.seats[a];
+      const B = layout.seats[b];
+      const hot = cursor && (a === cursor || b === cursor);
+      const dim = dimLines && !hot;
+      facingSVG += '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '" class="thread facing' + (hot ? " hot" : "") + (dim ? " dim" : "") + '"/>';
+    });
+    let seatsHTML = "";
+    layout.order.forEach((id) => {
+      const seat = layout.seats[id];
+      const guest = play.assign[id];
+      const classes = ["seat"];
+      if (!guest) classes.push("empty");
+      if (play.selected && !play.won) classes.push("drop");
+      if (play.selected && guest === play.selected) classes.push("is-selected");
+      else if (focus.mark.has(id)) classes.push("is-mark");
+      else if (facingSeats.has(id)) classes.push("is-facing");
+      else if (neighborSeats.has(id)) classes.push("is-neighbor");
+      if (state.popSeat === id) classes.push("pop");
+      const label = guest
+        ? seat.name + "、" + Gesseki.GUESTS[guest].name
+        : seat.name + "、空いています";
+      let inner = "";
+      if (guest) {
+        const g = Gesseki.GUESTS[guest];
+        inner = '<span class="crest" style="background:' + g.fill + ';color:' + g.ink + '">' + g.name + '</span>'
+          + '<span class="seatname">' + seat.name + '</span>';
+      } else {
+        inner = '<span class="seatname">' + seat.name + '</span>';
+      }
+      seatsHTML += '<button type="button" class="' + classes.join(" ") + '" style="left:' + seat.x + '%;top:' + seat.y + '%" data-act="seat" data-seat="' + id + '" aria-label="' + label + '"' + (play.won ? " disabled" : "") + '>' + inner + '</button>';
+    });
+
+    const placed = new Set(layout.order.map((id) => play.assign[id]).filter(Boolean));
+    let tray = "";
+    play.guests.forEach((gid) => {
+      if (placed.has(gid)) return;
+      const g = Gesseki.GUESTS[gid];
+      const cls = "token" + (play.selected === gid ? " is-selected" : "") + (focus.guests.has(gid) ? " is-mark" : "");
+      tray += '<button type="button" class="' + cls + '" style="background:' + g.fill + ';color:' + g.ink + '" data-act="token" data-guest="' + gid + '" aria-label="' + g.name + '"' + (play.won ? " disabled" : "") + '>' + g.name + '</button>';
+    });
+    if (!tray) tray = '<span class="tray-note">全員が着席しています</span>';
+
+    let caption = "家紋を選んで、座布団へ";
+    if (play.selected) caption = Gesseki.GUESTS[play.selected].name + "を持っています";
+    const broken = countBroken(play);
+    const met = play.clues.filter((c) => statusOf(play, c) === "met").length;
+    const open = play.clues.length - met - broken;
+    if (!play.won && broken > 0) caption = "食い違っています";
+    else if (!play.won && met === play.clues.length) caption = "手がかりはすべて合っています";
+    if (state.hintArmed) caption = "もう一度タップすると、星が減ります";
+
+    const hintLabel = state.hintArmed ? "使う" : "ヒント";
+    const num = play.kind === "level" ? (Gesseki.LEVELS.findIndex((l) => l.id === play.levelId) + 1) + "　" : "";
+    let tools = '<div class="tools"><div class="tools-title"><strong>' + num + play.title + '</strong><span>' + caption + '</span></div><div class="tools-actions">'
+      + '<button type="button" data-act="undo"' + (!play.history.length || play.won ? " disabled" : "") + '>戻す</button>'
+      + '<button type="button" data-act="ask-restart">最初から</button>'
+      + '<button type="button" class="hint" data-act="hint"' + (play.won ? " disabled" : "") + '>' + hintLabel + '</button>'
+      + '</div></div>';
+
+    let result = "";
+    if (play.won) {
+      const saved = play.kind === "daily" ? state.dailyResult[play.dateKey] : state.levels[play.levelId];
+      const stars = saved ? saved.stars : Gesseki.starsFor(play.hints);
+      const flawless = saved ? saved.flawless : (play.hints === 0 && !play.contradicted);
+      const idx = Gesseki.LEVELS.findIndex((l) => l.id === play.levelId);
+      const next = play.kind === "level" ? Gesseki.LEVELS[idx + 1] : null;
+      let extra = "";
+      if (play.kind === "daily") {
+        extra = "<p>連続" + state.streak.count + "日。日付は日本時間です。</p>";
+      } else if (!next) {
+        extra = "<p>夕餉から雪見まで、すべての席が定まりました。</p>";
+      } else if (next.chapter !== play.chapter) {
+        const ch = Gesseki.CHAPTERS.find((c) => c.id === play.chapter);
+        extra = "<p>" + (ch ? ch.name : "") + "の席が、すべて定まりました。</p>";
+      }
+      result = '<div class="result"><p class="praise">' + Gesseki.praiseFor(play.key) + '</p>'
+        + '<div class="big-stars" aria-label="星' + stars + '">' + starMarkup(stars) + (flawless ? ' <i class="seal">静</i>' : "") + '</div>'
+        + extra
+        + '<div class="result-actions">'
+        + (next ? '<button type="button" data-act="next" data-id="' + next.id + '">次の席</button>' : "")
+        + '<button type="button" class="ghost" data-act="replay">もう一度</button>'
+        + '<button type="button" class="ghost" data-act="' + (play.kind === "daily" ? "home" : "levels") + '">' + (play.kind === "daily" ? "表紙へ" : "席の一覧") + '</button>'
+        + '</div></div>';
+    }
+
+    let clues = "";
+    play.clues.forEach((clue, i) => {
+      const st = statusOf(play, clue);
+      const badge = st === "met" ? "合" : st === "broken" ? "違" : "？";
+      clues += '<button type="button" class="clue' + (state.clueFocus === i ? " is-focus" : "") + '" data-act="clue" data-i="' + i + '" data-status="' + st + '">'
+        + '<span class="badge ' + st + '">' + badge + '</span><span>' + clueHTML(layout, clue) + '</span></button>';
+    });
+
+    return '<div class="play">'
+      + '<div class="stage">' + tools
+      + '<div class="board"><div class="room ' + layout.id + '">'
+      + '<svg class="threads" viewBox="0 0 100 100" aria-hidden="true">' + neighborSVG + '</svg>'
+      + '<div class="hearth"></div>'
+      + '<svg class="threads-face" viewBox="0 0 100 100" aria-hidden="true">' + facingSVG + '</svg>'
+      + seatsHTML
+      + '</div></div></div>'
+      + '<div class="side"><div class="tray">' + tray + '</div>'
+      + result
+      + '<div class="clue-head"><strong>手がかり</strong><span class="tally">合' + met + '　違' + broken + '　？' + open + '</span></div>'
+      + '<p class="legend">実線は隣、点線は向かい。上が床の間。同じ高さは同じ段。</p>'
+      + '<div class="clue-scroll can-scroll">' + clues + '</div></div></div>';
+  }
+
+  function renderModal() {
+    const title = document.getElementById("modal-title");
+    const body = document.getElementById("modal-body");
+    const actions = document.getElementById("modal-actions");
+    if (!state.modal) {
+      modal.hidden = true;
+      return;
+    }
+    modal.hidden = false;
+    if (state.modal === "help") {
+      title.textContent = "遊び方";
+      body.innerHTML = ''
+        + '<p>月席は、炉を囲む客の席を手がかりだけで定めるパズルです。時間制限はありません。</p>'
+        + '<ol>'
+        + '<li>家紋をタップし、座布団をタップして座らせます。同じ席をもう一度タップすると外せます。別の客の席をタップすると入れ替わります。</li>'
+        + '<li>手がかりは、満たすと「合」、食い違うと「違」、まだわからないと「？」です。全員が着き、すべて「合」でクリアです。手がかりをタップすると、関係する席が明るくなります。</li>'
+        + '<li>実線は隣、点線は向かいです。向かいは炉をはさんだ正面で、斜めは含みません。上の段は画面の上ほど上で、同じ高さは同じ段です。左側・右側・上段・下段・中段は、その場所にある席です。</li>'
+        + '<li>ヒントなしで星3、1回で星2、それ以上で星1。食い違いを出さずに定めると「静」です。記録はこの端末に残ります。今日の席の日付は日本時間です。</li>'
+        + '</ol>'
+        + '<div class="mini" aria-hidden="true"><div class="mini-room">'
+        + '<span class="mini-seat" style="left:50%;top:18%">上座</span>'
+        + '<span class="mini-seat" style="left:82%;top:50%">右座</span>'
+        + '<span class="mini-seat" style="left:50%;top:82%">末座</span>'
+        + '<span class="mini-seat" style="left:18%;top:50%">左座</span>'
+        + '<span class="mini-fire" style="left:50%;top:50%"></span>'
+        + '</div></div>'
+        + '<p>四人の席では、上座と末座、左座と右座が向かいです。となり同士が隣です。六人と八人の席では、列の端・真ん中・両端も手がかりになります。</p>';
+      actions.innerHTML = '<button type="button" class="primary" data-act="close-modal">わかった</button>';
+    } else if (state.modal === "reset") {
+      title.textContent = "記録を消す";
+      body.innerHTML = "<p>この端末に保存した星、静の印、連続記録、途中の席を消します。</p>";
+      actions.innerHTML = '<button type="button" data-act="close-modal">やめる</button><button type="button" class="danger" data-act="reset-yes">消す</button>';
+    } else if (state.modal === "restart") {
+      title.textContent = "最初から";
+      body.innerHTML = "<p>この席を最初からやり直します。星の記録は残ります。</p>";
+      actions.innerHTML = '<button type="button" data-act="close-modal">やめる</button><button type="button" class="danger" data-act="restart-yes">やり直す</button>';
+    }
+  }
+
+  function render() {
+    const back = document.getElementById("back");
+    back.textContent = state.screen === "home" ? "一覧" : "戻る";
+    const sound = document.getElementById("sound");
+    sound.textContent = state.sound ? "音オン" : "音オフ";
+    sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
+    const clueScroll = document.querySelector(".clue-scroll");
+    const clueTop = clueScroll ? clueScroll.scrollTop : 0;
+    const tray = document.querySelector(".tray");
+    const trayLeft = tray ? tray.scrollLeft : 0;
+    const list = document.querySelector(".levels");
+    const listTop = list ? list.scrollTop : 0;
+    if (state.screen === "home") app.innerHTML = renderHome();
+    else if (state.screen === "levels") app.innerHTML = renderLevels();
+    else if (state.play) app.innerHTML = renderPlay();
+    else app.innerHTML = renderHome();
+    const nextClue = document.querySelector(".clue-scroll");
+    if (nextClue) nextClue.scrollTop = clueTop;
+    const nextTray = document.querySelector(".tray");
+    if (nextTray) nextTray.scrollLeft = trayLeft;
+    const nextList = document.querySelector(".levels");
+    if (nextList) nextList.scrollTop = listTop;
+    state.popSeat = null;
+    renderModal();
+  }
+
+  function resetSave() {
+    state.levels = {};
+    state.streak = { count: 0, last: "" };
+    state.dailyResult = {};
+    state.dailyCache = {};
+    state.drafts = {};
+    state.play = null;
+    state.screen = "home";
+    state.modal = null;
+    persist();
+    toast("記録を消しました");
+    render();
+  }
+
+  function handleAct(el) {
+    if (!el || el.disabled) return;
+    const act = el.dataset.act;
+    if (act !== "hint") state.hintArmed = false;
+    if (act === "back") {
+      if (state.modal) {
+        state.modal = null;
+        if (!state.seenHelp) {
+          state.seenHelp = true;
+          persist();
+        }
+        render();
+        return;
+      }
+      if (state.screen === "home") {
+        location.href = "index.html";
+        return;
+      }
+      if (state.screen === "play" && state.play && state.play.kind === "daily") state.screen = "home";
+      else if (state.screen === "play") state.screen = "levels";
+      else state.screen = "home";
+      render();
+      return;
+    }
+    if (act === "sound") {
+      state.sound = !state.sound;
+      persist();
+      render();
+      if (state.sound) playSound("pick");
+      return;
+    }
+    if (act === "help") {
+      state.modal = "help";
+      render();
+      return;
+    }
+    if (act === "close-modal") {
+      if (state.modal === "help") state.seenHelp = true;
+      state.modal = null;
+      persist();
+      render();
+      return;
+    }
+    if (act === "ask-reset") {
+      state.modal = "reset";
+      render();
+      return;
+    }
+    if (act === "reset-yes") {
+      resetSave();
+      return;
+    }
+    if (act === "home") {
+      state.screen = "home";
+      state.modal = null;
+      render();
+      return;
+    }
+    if (act === "levels") {
+      state.screen = "levels";
+      state.modal = null;
+      render();
+      return;
+    }
+    if (act === "daily") {
+      openDaily();
+      return;
+    }
+    if (act === "level") {
+      const index = Number(el.dataset.index);
+      if (!isUnlocked(index)) {
+        toast("前の席を終えると開きます");
+        return;
+      }
+      const level = Gesseki.LEVELS.find((l) => l.id === el.dataset.id);
+      if (level) openLevel(level);
+      return;
+    }
+    if (act === "seat") {
+      onSeat(el.dataset.seat);
+      return;
+    }
+    if (act === "token") {
+      onToken(el.dataset.guest);
+      return;
+    }
+    if (act === "clue") {
+      const i = Number(el.dataset.i);
+      state.clueFocus = state.clueFocus === i ? null : i;
+      render();
+      return;
+    }
+    if (act === "undo") {
+      doUndo();
+      return;
+    }
+    if (act === "ask-restart") {
+      const play = state.play;
+      if (!play) return;
+      const any = Object.keys(play.assign).some((k) => play.assign[k]) || play.hints > 0 || play.won;
+      if (!any) {
+        toast("まだ誰も座っていません");
+        return;
+      }
+      state.modal = "restart";
+      render();
+      return;
+    }
+    if (act === "restart-yes" || act === "replay") {
+      state.modal = null;
+      doRestart();
+      return;
+    }
+    if (act === "hint") {
+      if (!state.hintArmed) {
+        state.hintArmed = true;
+        render();
+        return;
+      }
+      doHint();
+      return;
+    }
+    if (act === "next") {
+      const level = Gesseki.LEVELS.find((l) => l.id === el.dataset.id);
+      if (level) openLevel(level);
+    }
+  }
+
+  let pointer = null;
+  document.body.addEventListener("pointerdown", (event) => {
+    const el = event.target.closest("[data-act]");
+    pointer = el && !el.disabled ? { el, x: event.clientX, y: event.clientY } : null;
+  });
+  document.body.addEventListener("pointerup", (event) => {
+    if (!pointer) return;
+    const start = pointer;
+    pointer = null;
+    const el = event.target.closest("[data-act]");
+    if (el !== start.el) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 14) return;
+    handleAct(el);
+  });
+  document.body.addEventListener("pointercancel", () => { pointer = null; });
+
+  document.addEventListener("touchmove", (event) => {
+    const scroller = event.target.closest(".can-scroll, .tray");
+    if (!scroller) event.preventDefault();
+  }, { passive: false });
+  ["gesturestart", "gesturechange", "gestureend"].forEach((name) => {
+    document.addEventListener(name, (event) => event.preventDefault(), { passive: false });
+  });
+
+  loadSave();
+  if (!state.seenHelp) state.modal = "help";
+  render();
+})();
+</script>
+</body>
+</html>

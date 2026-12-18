@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#16121f">
+<title>ぽんとん</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+    html, body {
+    margin: 0;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    background: #16121f;
+    color: #fff8ef;
+    font-family: "Liberation Sans", "Hiragino Sans", "WenQuanYi Micro Hei", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    background:
+      radial-gradient(closest-side at 28% 12%, rgba(255, 150, 196, .34), transparent 70%),
+      radial-gradient(closest-side at 88% 88%, rgba(70, 220, 196, .26), transparent 68%),
+      radial-gradient(closest-side at 55% 0%, rgba(130, 150, 255, .22), transparent 62%);
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(-2%, 2%, 0) scale(1.06); }
+  }
+  #app {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding:
+      calc(10px + env(safe-area-inset-top))
+      calc(12px + env(safe-area-inset-right))
+      calc(10px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
+    overflow: hidden;
+  }
+  header { grid-column: 1; grid-row: 1; display: flex; gap: 18px; align-items: flex-end; min-width: 0; }
+  header > div { flex: 1; min-width: 0; }
+  #stage {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  footer { grid-column: 1; grid-row: 3; display: flex; gap: 10px; min-width: 0; }
+  .k {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    opacity: .66;
+  }
+  .num {
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: .92;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .num.bump { animation: bump .22s ease; }
+  .num.gold { color: #ffe08a; }
+  @keyframes bump {
+    40% { transform: scale(1.14); }
+    100% { transform: scale(1); }
+  }
+  button {
+    font: inherit;
+    font-weight: 800;
+    font-size: 16px;
+    color: inherit;
+    background: rgba(255, 255, 255, .1);
+    border: 0;
+    border-radius: 999px;
+    min-height: 48px;
+    padding: 0 16px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:focus { outline: none; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  button:active { transform: scale(.97); }
+  footer button { flex: 1; }
+  #snd { opacity: .5; }
+  #snd.on { opacity: 1; background: #ffe7a3; color: #3a2348; }
+  #board {
+    position: relative;
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.03));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 18px 44px rgba(0,0,0,.35);
+    touch-action: none;
+  }
+  #lane, .slot, .orb, #badge { position: absolute; pointer-events: none; }
+  #lane {
+    border-radius: 50%;
+    background: rgba(255,255,255,.14);
+    z-index: 0;
+  }
+  #lane.bad { background: rgba(255, 84, 96, .28); }
+  .slot {
+    border-radius: 50%;
+    background: rgba(0,0,0,.28);
+    box-shadow: inset 0 6px 10px rgba(0,0,0,.35);
+    z-index: 1;
+  }
+  .slot.on {
+    background: rgba(255,255,255,.1);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.28), inset 0 6px 10px rgba(0,0,0,.3);
+  }
+  .slot.bad { background: rgba(255, 70, 84, .18); }
+  .orb {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    z-index: 2;
+  }
+  .orb.piece { z-index: 4; animation: bob 1s ease-in-out infinite; }
+  .orb.piece::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -9px;
+    transform: translateX(-50%);
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 9px solid rgba(255,255,255,.9);
+  }
+  .orb.falling { animation: none !important; }
+  .orb.falling::after { display: none; }
+  .orb.ghost, .orb.hot { z-index: 3; animation: pulse .85s ease-in-out infinite; }
+  .orb.hot { z-index: 2; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  #badge {
+    z-index: 5;
+    background: #fff8ea;
+    color: #3a2348;
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1;
+    padding: 5px 8px;
+    border-radius: 999px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.28);
+    white-space: nowrap;
+  }
+  #badge[hidden] { display: none !important; }
+  #fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
+  .floater {
+    position: absolute;
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .floater.points {
+    font-size: 18px;
+    line-height: 1;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: rgba(20, 12, 32, .92);
+    box-shadow: 0 8px 16px rgba(0,0,0,.28);
+  }
+  .floater.combo {
+    font-size: 64px;
+    color: #ffe08a;
+    text-shadow: 0 3px 0 #3a2348, 0 12px 20px rgba(0,0,0,.35);
+  }
+  .spark { position: absolute; width: 8px; height: 8px; border-radius: 50%; }
+  #over {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: grid;
+    place-items: center;
+    background: rgba(10, 8, 16, .62);
+    backdrop-filter: blur(8px);
+  }
+  #over[hidden] { display: none !important; }
+  .card {
+    width: min(280px, calc(100% - 36px));
+    border-radius: 28px;
+    padding: 22px 22px 18px;
+    text-align: center;
+    background: linear-gradient(180deg, #3d2c56, #241833);
+    box-shadow: 0 24px 50px rgba(0,0,0,.45);
+  }
+  .card .k { margin: 0; }
+  #over-score {
+    margin: 4px 0 8px;
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  #crown { margin: 0 0 12px; color: #ffe08a; font-weight: 800; font-size: 16px; }
+  #crown[hidden] { display: none !important; }
+  #again {
+    width: 100%;
+    min-height: 52px;
+    background: #ffe7a3;
+    color: #3a2348;
+    font-size: 18px;
+  }
+  #app.shake { animation: shake .28s linear; }
+  @keyframes shake {
+    20% { transform: translateX(-3px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-2px); }
+    80% { transform: translateX(2px); }
+    100% { transform: translateX(0); }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #app {
+      grid-template-columns: 118px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 6px;
+      padding:
+        calc(8px + env(safe-area-inset-top))
+        calc(8px + env(safe-area-inset-right))
+        calc(8px + env(safe-area-inset-bottom))
+        calc(8px + env(safe-area-inset-left));
+    }
+    header { grid-column: 1; grid-row: 1; flex-direction: column; align-items: stretch; gap: 8px; align-self: start; }
+    footer { grid-column: 1; grid-row: 2; flex-direction: column; gap: 8px; align-self: end; }
+    footer button { flex: none; width: 100%; min-height: 42px; padding: 0 8px; font-size: 14px; }
+    #stage { grid-column: 2; grid-row: 1 / span 2; }
+    .num { font-size: 26px; }
+    #over-score { font-size: 44px; }
+    .card { padding: 16px 16px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, .orb.piece, .orb.ghost, .orb.hot, .num.bump, #app.shake { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div>
+        <div class="k">スコア</div>
+        <div id="score" class="num" aria-live="polite">0</div>
+      </div>
+      <div>
+        <div class="k">ベスト</div>
+        <div id="best" class="num">0</div>
+      </div>
+    </header>
+    <div id="stage">
+      <div id="board">
+        <div id="lane"></div>
+        <div id="badge" hidden></div>
+      </div>
+    </div>
+    <footer>
+      <button id="snd" type="button" aria-pressed="false">音</button>
+      <button id="restart" type="button">やり直し</button>
+    </footer>
+    <div id="fx"></div>
+    <div id="over" hidden>
+      <div class="card">
+        <p class="k">スコア</p>
+        <p id="over-score">0</p>
+        <p id="crown" hidden>ベスト更新</p>
+        <button id="again" type="button">もう一回</button>
+      </div>
+    </div>
+  </div>
+<script>
+(function () {
+  "use strict";
+
+  var COLS = 4;
+  var ROWS = 5;
+  var KEY = "ponton-v1";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var LOOK = {
+    2: ["#ffe3bf", "#5c3b22"],
+    4: ["#ffc2a4", "#642c22"],
+    8: ["#ff8d9a", "#641828"],
+    16: ["#ff6a3d", "#fff6f2"],
+    32: ["#ffd23f", "#543808"],
+    64: ["#7adf78", "#143c14"],
+    128: ["#3fe0c5", "#06342c"],
+    256: ["#59b4ff", "#06243c"],
+    512: ["#8b93ff", "#f6f7ff"],
+    1024: ["#d08bff", "#2a1040"],
+    2048: ["#ff6ec8", "#fff"],
+    4096: ["#fff1b0", "#46360c"]
+  };
+
+  var app = document.getElementById("app");
+  var stage = document.getElementById("stage");
+  var board = document.getElementById("board");
+  var lane = document.getElementById("lane");
+  var badge = document.getElementById("badge");
+  var fx = document.getElementById("fx");
+  var overEl = document.getElementById("over");
+  var overScore = document.getElementById("over-score");
+  var crown = document.getElementById("crown");
+  var scoreEl = document.getElementById("score");
+  var bestEl = document.getElementById("best");
+  var sndBtn = document.getElementById("snd");
+
+  var columns = [];
+  var piece = null;
+  var score = 0;
+  var best = 0;
+  var bestAtStart = 0;
+  var aim = 0;
+  var over = false;
+  var justCrowned = false;
+  var soundOn = false;
+  var busy = false;
+  var life = 0;
+  var uid = 1;
+  var aimingHidden = false;
+  var lastM = null;
+  var layoutSig = "";
+  var slotEls = [];
+  var orbEls = new Map();
+  var audioCtx = null;
+  var dragging = false;
+  var moved = false;
+  var downX = 0;
+  var downY = 0;
+  var aimBefore = 0;
+  var activePointer = null;
+
+  function nextId() { uid += 1; return uid; }
+  function makeOrb(v) { return { id: nextId(), v: v }; }
+  function motion(ms) { return reduced ? 0 : ms; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, motion(ms)); }); }
+
+  function lookOf(v) {
+    if (LOOK[v]) return { bg: LOOK[v][0], fg: LOOK[v][1] };
+    return { bg: "#fff6d8", fg: "#3a2a10" };
+  }
+
+  function isTile(v) {
+    return typeof v === "number" && v >= 2 && v <= 262144 && (v & (v - 1)) === 0;
+  }
+
+  function resolveColumn(values, incoming) {
+    if (!isTile(incoming)) return null;
+    if (values.length >= ROWS && values[values.length - 1] !== incoming) return null;
+    var col = values.slice();
+    col.push(incoming);
+    var steps = [];
+    var chain = 0;
+    var points = 0;
+    while (col.length >= 2 && col[col.length - 1] === col[col.length - 2]) {
+      var v = col.pop();
+      col.pop();
+      var result = v * 2;
+      col.push(result);
+      chain += 1;
+      var gained = result * 25 * chain;
+      points += gained;
+      steps.push({ result: result, chain: chain, gained: gained });
+      if (chain > 24) break;
+    }
+    if (col.length > ROWS) return null;
+    return { col: col, steps: steps, chain: chain, points: points };
+  }
+
+  function roll() { return Math.random() < 0.8 ? 2 : 4; }
+
+  function buildFresh() {
+    var simple = Math.floor(Math.random() * COLS);
+    var chain = Math.floor(Math.random() * (COLS - 1));
+    if (chain >= simple) chain += 1;
+    columns = [];
+    for (var c = 0; c < COLS; c += 1) {
+      if (c === simple) {
+        columns.push([makeOrb(2)]);
+        continue;
+      }
+      if (c === chain) {
+        columns.push([makeOrb(4), makeOrb(2)]);
+        continue;
+      }
+      var h = 2 + Math.floor(Math.random() * 2);
+      var stack = [];
+      for (var i = 0; i < h; i += 1) stack.push(makeOrb(Math.random() < 0.55 ? 2 : 4));
+      columns.push(stack);
+    }
+    piece = makeOrb(2);
+    aim = simple;
+    score = 0;
+    over = false;
+    justCrowned = false;
+    bestAtStart = best;
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        columns: columns.map(function (col) { return col.map(function (o) { return o.v; }); }),
+        piece: piece ? piece.v : null,
+        score: score,
+        best: best,
+        bestAtStart: bestAtStart,
+        aim: aim,
+        over: over,
+        justCrowned: justCrowned,
+        sound: soundOn
+      }));
+    } catch (err) { /* private mode */ }
+  }
+
+  function restore() {
+    try {
+      var data = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!data || !Array.isArray(data.columns) || data.columns.length !== COLS) return false;
+      var next = [];
+      for (var c = 0; c < COLS; c += 1) {
+        var src = data.columns[c];
+        if (!Array.isArray(src) || src.length > ROWS) return false;
+        var stack = [];
+        for (var i = 0; i < src.length; i += 1) {
+          if (!isTile(src[i])) return false;
+          stack.push(makeOrb(src[i]));
+        }
+        next.push(stack);
+      }
+      if (data.over) {
+        if (data.piece != null) return false;
+      } else if (!isTile(data.piece)) {
+        return false;
+      }
+      if (!isFinite(data.score) || !isFinite(data.best)) return false;
+      columns = next;
+      piece = data.over ? null : makeOrb(data.piece);
+      score = data.score | 0;
+      best = data.best | 0;
+      bestAtStart = isFinite(data.bestAtStart) ? data.bestAtStart | 0 : best;
+      aim = Math.max(0, Math.min(COLS - 1, data.aim | 0));
+      over = !!data.over;
+      justCrowned = !!data.justCrowned;
+      soundOn = !!data.sound;
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function fmt(n) { return n.toLocaleString("ja-JP"); }
+
+  function updateHud(bumpScore) {
+    scoreEl.textContent = fmt(score);
+    bestEl.textContent = fmt(best);
+    bestEl.classList.toggle("gold", score > bestAtStart && score > 0 && best === score);
+    if (bumpScore) {
+      scoreEl.classList.remove("bump");
+      void scoreEl.offsetWidth;
+      scoreEl.classList.add("bump");
+      if (bestEl.classList.contains("gold")) {
+        bestEl.classList.remove("bump");
+        void bestEl.offsetWidth;
+        bestEl.classList.add("bump");
+      }
+    }
+  }
+
+  function updateSound() {
+    sndBtn.classList.toggle("on", soundOn);
+    sndBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  }
+
+  function measure() {
+    var r = stage.getBoundingClientRect();
+    var gap = r.height < 430 ? 5 : 8;
+    var pad = r.height < 430 ? 8 : 12;
+    var rows = ROWS + 1;
+    var cell = Math.floor(Math.min(
+      (r.width - pad * 2 - gap * (COLS - 1)) / COLS,
+      (r.height - pad * 2 - gap * (rows - 1)) / rows
+    ));
+    cell = Math.max(0, Math.min(96, cell));
+    return {
+      cell: cell,
+      gap: gap,
+      pad: pad,
+      boardW: pad * 2 + COLS * cell + (COLS - 1) * gap,
+      boardH: pad * 2 + rows * cell + (rows - 1) * gap
+    };
+  }
+
+  function rowOfStack(index) { return ROWS - index; }
+
+  function pieceRow(col) {
+    var h = columns[col] ? columns[col].length : 0;
+    return Math.max(0, ROWS - Math.max(h, 1));
+  }
+
+  function cellBox(c, row, m) {
+    return {
+      left: m.pad + c * (m.cell + m.gap),
+      top: m.pad + row * (m.cell + m.gap),
+      size: m.cell
+    };
+  }
+
+  function orbBox(c, row, m) {
+    var b = cellBox(c, row, m);
+    var inset = Math.max(3, Math.round(m.cell * 0.08));
+    return { left: b.left + inset, top: b.top + inset, size: b.size - inset * 2 };
+  }
+
+  function layoutSlots(m) {
+    var sig = m.cell + ":" + m.gap + ":" + m.pad + ":" + m.boardW + ":" + m.boardH;
+    board.style.width = m.boardW + "px";
+    board.style.height = m.boardH + "px";
+    if (sig === layoutSig) return;
+    layoutSig = sig;
+    slotEls.forEach(function (el) { el.remove(); });
+    slotEls = [];
+    for (var row = 1; row <= ROWS; row += 1) {
+      for (var c = 0; c < COLS; c += 1) {
+        var s = document.createElement("div");
+        s.className = "slot";
+        var b = cellBox(c, row, m);
+        s.style.left = b.left + "px";
+        s.style.top = b.top + "px";
+        s.style.width = b.size + "px";
+        s.style.height = b.size + "px";
+        s.dataset.c = String(c);
+        board.appendChild(s);
+        slotEls.push(s);
+      }
+    }
+  }
+
+  function paintSlots(blocked) {
+    slotEls.forEach(function (s) {
+      var on = Number(s.dataset.c) === aim;
+      s.classList.toggle("on", on);
+      s.classList.toggle("bad", on && blocked);
+    });
+  }
+
+  function ensureOrb(id) {
+    var el = orbEls.get(id);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "orb";
+      board.appendChild(el);
+      orbEls.set(id, el);
+    }
+    return el;
+  }
+
+  function syncOrb(el, v, kind, hot, box, c, stackIndex) {
+    var vKey = String(v);
+    var sig = vKey + ":" + kind + ":" + box.size;
+    if (el.dataset.sig !== sig) {
+      el.dataset.sig = sig;
+      el.textContent = vKey;
+      var look = lookOf(v);
+      el.style.color = look.fg;
+      el.style.background =
+        "radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(255,255,255,0) 27%)," +
+        "radial-gradient(circle at 50% 115%, rgba(0,0,0,.2), transparent 42%)," + look.bg;
+      var digits = vKey.length;
+      var scale = digits >= 4 ? 0.26 : digits === 3 ? 0.32 : digits === 2 ? 0.4 : 0.46;
+      el.style.fontSize = Math.max(12, Math.round(box.size * scale)) + "px";
+    }
+    el.dataset.v = vKey;
+    el.dataset.kind = kind;
+    el.dataset.c = String(c);
+    el.dataset.i = stackIndex == null ? "" : String(stackIndex);
+    el.classList.toggle("piece", kind === "piece");
+    el.classList.toggle("ghost", kind === "ghost");
+    el.classList.toggle("hot", !!hot);
+    el.classList.remove("falling");
+    var lookNow = lookOf(v);
+    if (kind === "ghost" || hot) {
+      el.style.boxShadow = "0 0 0 3px #fff, 0 10px 16px rgba(0,0,0,.28), 0 0 18px " + lookNow.bg;
+    } else {
+      el.style.boxShadow = "0 8px 12px rgba(0,0,0,.28), inset 0 -7px 10px rgba(0,0,0,.12)";
+    }
+    el.style.zIndex = kind === "piece" ? "4" : kind === "ghost" ? "3" : "2";
+    el.style.width = box.size + "px";
+    el.style.height = box.size + "px";
+    el.style.left = box.left + "px";
+    el.style.top = box.top + "px";
+  }
+
+  function previewFor(col) {
+    if (!piece) return null;
+    var values = columns[col].map(function (o) { return o.v; });
+    var res = resolveColumn(values, piece.v);
+    if (!res) return { blocked: true, points: 0, chain: 0, ghosts: [], eaten: [] };
+    var prefix = 0;
+    while (prefix < values.length && prefix < res.col.length && values[prefix] === res.col[prefix]) prefix += 1;
+    var eaten = [];
+    for (var i = prefix; i < columns[col].length; i += 1) eaten.push(columns[col][i].id);
+    var ghosts = [];
+    for (var g = prefix; g < res.col.length; g += 1) ghosts.push({ v: res.col[g], stack: g });
+    return { blocked: false, points: res.points, chain: res.chain, ghosts: ghosts, eaten: eaten, res: res };
+  }
+
+  function draw() {
+    var m = measure();
+    if (m.cell < 8) return;
+    lastM = m;
+    layoutSlots(m);
+    var prev = !aimingHidden && piece && !over ? previewFor(aim) : null;
+    var blocked = !!(prev && prev.blocked);
+    paintSlots(blocked);
+    var hover = piece && !over ? pieceRow(aim) : 0;
+    var launch = cellBox(aim, hover, m);
+    lane.style.display = piece && !over ? "block" : "none";
+    lane.style.left = launch.left + "px";
+    lane.style.top = launch.top + "px";
+    lane.style.width = launch.size + "px";
+    lane.style.height = launch.size + "px";
+    lane.classList.toggle("bad", blocked);
+
+    var eaten = {};
+    var covered = {};
+    if (prev && !prev.blocked) {
+      prev.eaten.forEach(function (id) { eaten[id] = true; });
+      prev.ghosts.forEach(function (g) { covered[g.stack] = true; });
+    }
+    var keep = {};
+
+    for (var c = 0; c < COLS; c += 1) {
+      for (var i = 0; i < columns[c].length; i += 1) {
+        var o = columns[c][i];
+        keep[o.id] = true;
+        var hot = !!eaten[o.id] && !covered[i];
+        syncOrb(ensureOrb(o.id), o.v, "real", hot, orbBox(c, rowOfStack(i), m), c, i);
+      }
+    }
+    if (prev && !prev.blocked) {
+      prev.ghosts.forEach(function (g) {
+        if (rowOfStack(g.stack) === hover) return;
+        var id = "g" + g.stack;
+        keep[id] = true;
+        syncOrb(ensureOrb(id), g.v, "ghost", false, orbBox(aim, rowOfStack(g.stack), m), aim, g.stack);
+      });
+    }
+    if (piece && !over) {
+      keep[piece.id] = true;
+      syncOrb(ensureOrb(piece.id), piece.v, "piece", false, orbBox(aim, hover, m), aim, null);
+    }
+    Array.from(orbEls.keys()).forEach(function (id) {
+      if (!keep[id]) {
+        orbEls.get(id).remove();
+        orbEls.delete(id);
+      }
+    });
+
+    if (prev && !prev.blocked && prev.points > 0) {
+      var anchor = orbBox(aim, hover > 0 ? hover - 1 : 0, m);
+      badge.hidden = false;
+      badge.textContent = "+" + fmt(prev.points);
+      badge.style.left = (anchor.left + anchor.size / 2) + "px";
+      badge.style.top = (anchor.top + (hover > 0 ? anchor.size / 2 : 6)) + "px";
+      badge.style.transform = hover > 0 ? "translate(-50%, -50%)" : "translate(-50%, 0)";
+    } else {
+      badge.hidden = true;
+    }
+    board.dataset.aim = String(aim);
+    document.body.dataset.busy = busy ? "1" : "0";
+    document.body.dataset.over = over ? "1" : "0";
+  }
+
+  function tone(freq, dur, type, vol, to) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(Math.max(40, freq), t);
+      if (to) o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.03, dur));
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (err) { /* autoplay */ }
+  }
+
+  function buzz(ms) {
+    if (!soundOn || !navigator.vibrate) return;
+    try { navigator.vibrate(ms); } catch (err) { /* ignore */ }
+  }
+
+  function localPoint(x, y) {
+    var fr = fx.getBoundingClientRect();
+    return { x: x - fr.left, y: y - fr.top };
+  }
+
+  function floater(x, y, text, combo) {
+    var p = localPoint(x, y);
+    var el = document.createElement("div");
+    el.className = combo ? "floater combo" : "floater points";
+    el.textContent = text;
+    el.style.left = p.x + "px";
+    el.style.top = p.y + "px";
+    fx.appendChild(el);
+    el.animate([
+      { transform: "translate(-50%, 0) scale(.55)", opacity: 0 },
+      { transform: "translate(-50%, -8px) scale(1.12)", opacity: 1, offset: .28 },
+      { transform: "translate(-50%, -42px) scale(1)", opacity: 0 }
+    ], { duration: Math.max(motion(combo ? 760 : 680), reduced ? 0 : 680), easing: "ease-out", fill: "forwards" })
+      .finished.then(function () { el.remove(); });
+  }
+
+  function burst(x, y, color, n) {
+    var count = n || 12;
+    for (var i = 0; i < count; i += 1) {
+      var p = document.createElement("i");
+      p.className = "spark";
+      var ang = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+      var dist = 24 + Math.random() * 32;
+      var lp = localPoint(x, y);
+      p.style.left = lp.x + "px";
+      p.style.top = lp.y + "px";
+      p.style.background = color;
+      fx.appendChild(p);
+      p.animate([
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+        { transform: "translate(calc(-50% + " + Math.cos(ang) * dist + "px), calc(-50% + " + Math.sin(ang) * dist + "px)) scale(.25)", opacity: 0 }
+      ], { duration: Math.max(motion(420), reduced ? 0 : 420), easing: "cubic-bezier(.15,.7,.2,1)", fill: "forwards" })
+        .finished.then(function () { p.remove(); });
+    }
+  }
+
+  function juiceAt(el, text, chain) {
+    var rect = el.getBoundingClientRect();
+    var x = rect.left + rect.width / 2;
+    var y = rect.top + rect.height / 2;
+    var look = lookOf(Number(el.dataset.v));
+    burst(x, y, look.bg, chain >= 2 ? 16 : 11);
+    floater(x, y - 8, text, false);
+    if (chain >= 2) {
+      var br = board.getBoundingClientRect();
+      floater(br.left + br.width / 2, br.top + br.height * 0.42, "×" + chain, true);
+      if (!reduced) {
+        app.classList.remove("shake");
+        void app.offsetWidth;
+        app.classList.add("shake");
+      }
+    }
+    tone(300 * Math.pow(1.34, Math.max(0, chain - 1)), 0.13, "triangle", 0.055, 300 * Math.pow(1.34, chain));
+    buzz(chain >= 2 ? 18 : 8);
+    if (!reduced) {
+      el.animate([
+        { transform: "scale(.5)" },
+        { transform: "scale(1.18)", offset: .55 },
+        { transform: "scale(1)" }
+      ], { duration: 240, easing: "ease-out" });
+    }
+  }
+
+  function fall(id, col, row) {
+    var el = orbEls.get(id);
+    if (!el || !lastM) return Promise.resolve();
+    var dest = orbBox(col, row, lastM);
+    var dx = dest.left - parseFloat(el.style.left);
+    var dy = dest.top - parseFloat(el.style.top);
+    el.classList.add("falling");
+    el.style.left = dest.left + "px";
+    el.style.top = dest.top + "px";
+    var dist = Math.max(1, Math.round(Math.abs(dy) / Math.max(1, lastM.cell)));
+    var dur = motion(Math.min(280, 90 + dist * 32));
+    if (!dur) return Promise.resolve();
+    return el.animate([
+      { transform: "translate(" + (-dx) + "px," + (-dy) + "px)" },
+      { transform: "translate(0,0)" }
+    ], { duration: dur, easing: "cubic-bezier(.15,.8,.2,1.08)", fill: "none" }).finished.catch(function () {});
+  }
+
+  function canPlace(v) {
+    return columns.some(function (col) {
+      return resolveColumn(col.map(function (o) { return o.v; }), v);
+    });
+  }
+
+  function stabilizeAim(prefer) {
+    var v = piece.v;
+    function res(c) { return resolveColumn(columns[c].map(function (o) { return o.v; }), v); }
+    if (res(prefer)) return prefer;
+    var bestC = prefer;
+    var bestD = 99;
+    var bestP = -1;
+    for (var c = 0; c < COLS; c += 1) {
+      var r = res(c);
+      if (!r) continue;
+      var d = Math.abs(c - prefer);
+      if (d < bestD || (d === bestD && r.points > bestP)) {
+        bestC = c;
+        bestD = d;
+        bestP = r.points;
+      }
+    }
+    return bestC;
+  }
+
+  function showOver() {
+    overScore.textContent = fmt(score);
+    crown.hidden = !justCrowned;
+    overEl.hidden = false;
+    if (justCrowned) {
+      var rect = overScore.getBoundingClientRect();
+      burst(rect.left + rect.width / 2, rect.top + rect.height / 2, "#ffe08a", 18);
+      tone(523, 0.12, "triangle", 0.05);
+      setTimeout(function () { tone(659, 0.12, "triangle", 0.05); }, motion(90));
+      setTimeout(function () { tone(784, 0.18, "triangle", 0.05); }, motion(180));
+    } else {
+      tone(240, 0.16, "sine", 0.04, 140);
+    }
+  }
+
+  function finishTurn(col, bornId) {
+    piece = { id: nextId(), v: roll() };
+    if (!canPlace(piece.v)) {
+      over = true;
+      justCrowned = score > bestAtStart && score > 0;
+      piece = null;
+    } else {
+      aim = stabilizeAim(col);
+    }
+    aimingHidden = false;
+    save();
+    draw();
+    updateHud(true);
+    if (bornId && orbEls.get(bornId)) juiceAt(orbEls.get(bornId), "+" + fmt(scoreDelta), scoreDeltaChain);
+    if (over) showOver();
+  }
+
+  var scoreDelta = 0;
+  var scoreDeltaChain = 0;
+
+  async function drop(col) {
+    if (busy || over || !piece) return;
+    var values = columns[col].map(function (o) { return o.v; });
+    var res = resolveColumn(values, piece.v);
+    if (!res) {
+      aim = col;
+      draw();
+      var el = orbEls.get(piece.id);
+      if (el && !reduced) {
+        el.classList.add("falling");
+        el.animate([
+          { transform: "translateX(0)" },
+          { transform: "translateX(-8px)" },
+          { transform: "translateX(8px)" },
+          { transform: "translateX(-4px)" },
+          { transform: "translateX(0)" }
+        ], { duration: 220 }).finished.then(function () { el.classList.remove("falling"); });
+      }
+      tone(96, 0.08, "square", 0.03);
+      return;
+    }
+
+    busy = true;
+    document.body.dataset.busy = "1";
+    var my = life;
+    aim = col;
+    scoreDelta = res.points;
+    scoreDeltaChain = res.chain;
+
+    try {
+      if (res.steps.length <= 1) {
+        var prefix = 0;
+        while (prefix < values.length && prefix < res.col.length && values[prefix] === res.col[prefix]) prefix += 1;
+        var target = res.col.length - 1;
+        await fall(piece.id, col, rowOfStack(target));
+        if (my !== life) return;
+        var next = columns[col].slice(0, prefix);
+        var bornId = null;
+        for (var i = prefix; i < res.col.length; i += 1) {
+          if (res.steps.length === 0 && i === res.col.length - 1) {
+            next.push(piece);
+            bornId = piece.id;
+          } else {
+            var born = { id: nextId(), v: res.col[i] };
+            next.push(born);
+            bornId = born.id;
+          }
+        }
+        if (res.points) {
+          score += res.points;
+          if (score > best) best = score;
+        } else {
+          tone(190, 0.07, "sine", 0.04, 110);
+        }
+        columns[col] = next;
+        piece = null;
+        finishTurn(col, res.points ? bornId : null);
+        if (!res.points && bornId && orbEls.get(bornId) && !reduced) {
+          orbEls.get(bornId).animate([
+            { transform: "scale(1.12, .88)" },
+            { transform: "scale(1, 1)" }
+          ], { duration: 160, easing: "ease-out" });
+        }
+      } else {
+        aimingHidden = true;
+        badge.hidden = true;
+        draw();
+        var landing = Math.min(values.length, ROWS - 1);
+        await fall(piece.id, col, rowOfStack(landing));
+        if (my !== life) return;
+        var stack = columns[col].slice();
+        stack.push(piece);
+        var lastBorn = null;
+        for (var s = 0; s < res.steps.length; s += 1) {
+          var step = res.steps[s];
+          var top = stack.pop();
+          var under = stack.pop();
+          var aEl = orbEls.get(top.id);
+          var bEl = orbEls.get(under.id);
+          var dur = motion(150);
+          if (dur && (aEl || bEl)) {
+            await Promise.all([aEl, bEl].filter(Boolean).map(function (node) {
+              return node.animate([
+                { transform: "scale(1)", opacity: 1 },
+                { transform: "scale(1.28)", opacity: 0 }
+              ], { duration: dur, easing: "ease-out", fill: "forwards" }).finished;
+            })).catch(function () {});
+          }
+          if (my !== life) return;
+          if (aEl) { aEl.remove(); orbEls.delete(top.id); }
+          if (bEl) { bEl.remove(); orbEls.delete(under.id); }
+          var bornOrb = { id: nextId(), v: step.result };
+          var index = stack.length;
+          stack.push(bornOrb);
+          var node = ensureOrb(bornOrb.id);
+          syncOrb(node, bornOrb.v, "real", false, orbBox(col, rowOfStack(index), lastM), col, index);
+          score += step.gained;
+          if (score > best) best = score;
+          updateHud(true);
+          juiceAt(node, "+" + fmt(step.gained), step.chain);
+          lastBorn = bornOrb.id;
+          await wait(70);
+          if (my !== life) return;
+        }
+        columns[col] = stack;
+        piece = null;
+        scoreDelta = 0;
+        finishTurn(col, null);
+        void lastBorn;
+      }
+    } finally {
+      if (my === life) {
+        busy = false;
+        document.body.dataset.busy = "0";
+      }
+    }
+  }
+
+  function restart() {
+    life += 1;
+    busy = false;
+    dragging = false;
+    aimingHidden = false;
+    over = false;
+    justCrowned = false;
+    document.body.dataset.busy = "0";
+    document.body.dataset.over = "0";
+    fx.replaceChildren();
+    overEl.hidden = true;
+    orbEls.forEach(function (el) { el.remove(); });
+    orbEls.clear();
+    buildFresh();
+    save();
+    updateHud(false);
+    draw();
+  }
+
+  function colFromX(x) {
+    if (!lastM) return aim;
+    var rect = board.getBoundingClientRect();
+    var local = x - rect.left - lastM.pad;
+    var unit = lastM.cell + lastM.gap;
+    var i = Math.floor((local + lastM.gap * 0.5) / unit);
+    return Math.max(0, Math.min(COLS - 1, i));
+  }
+
+  function insideStage(e) {
+    var r = stage.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  }
+
+  function setAim(c) {
+    c = Math.max(0, Math.min(COLS - 1, c));
+    if (c === aim) return;
+    aim = c;
+    draw();
+  }
+
+  function onDown(e) {
+    if (over || busy || !piece || e.button > 0) return;
+    if (e.target.closest && e.target.closest("button")) return;
+    if (!insideStage(e)) return;
+    dragging = true;
+    moved = false;
+    downX = e.clientX;
+    downY = e.clientY;
+    aimBefore = aim;
+    activePointer = e.pointerId;
+    setAim(colFromX(e.clientX));
+    e.preventDefault();
+  }
+
+  function onMove(e) {
+    if (dragging && e.pointerId === activePointer) {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 22) moved = true;
+      if (insideStage(e)) setAim(colFromX(e.clientX));
+      return;
+    }
+    if (!dragging && e.pointerType === "mouse" && insideStage(e) && !over && !busy && piece) {
+      setAim(colFromX(e.clientX));
+    }
+  }
+
+  function onUp(e) {
+    if (!dragging || e.pointerId !== activePointer) return;
+    dragging = false;
+    if (over || !piece) return;
+    if (!insideStage(e)) {
+      setAim(aimBefore);
+      return;
+    }
+    var col = colFromX(e.clientX);
+    if (moved || col === aimBefore) drop(col);
+    else setAim(col);
+  }
+
+  stage.addEventListener("pointerdown", onDown, { passive: false });
+  window.addEventListener("pointermove", onMove, { passive: false });
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
+  window.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  window.addEventListener("keydown", function (e) {
+    if (e.target && e.target.closest && e.target.closest("button")) return;
+    if (over) {
+      if (e.key === "Enter") restart();
+      return;
+    }
+    if (e.key === "ArrowLeft") setAim(aim - 1);
+    else if (e.key === "ArrowRight") setAim(aim + 1);
+    else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      drop(aim);
+    }
+  });
+
+  sndBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    updateSound();
+    save();
+    if (soundOn) tone(660, 0.08, "sine", 0.05);
+  });
+  document.getElementById("restart").addEventListener("click", restart);
+  document.getElementById("again").addEventListener("click", restart);
+
+  new ResizeObserver(function () { if (!busy) draw(); }).observe(stage);
+
+  if (!restore()) buildFresh();
+  updateSound();
+  updateHud(false);
+  draw();
+  if (over) showOver();
+  document.body.dataset.busy = "0";
+})();
+</script>
+</body>
+</html>
